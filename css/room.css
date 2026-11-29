@@ -120,3 +120,9 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 .nb-video img{ display:block; width:100%; height:100%; object-fit:cover; }
 .nb-play{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); padding:6px 14px; background:rgba(23,24,28,0.75); color:#FFFFFF; font-size:16px; }
 .nb-empty{ margin:24px 0; text-align:center; color:var(--paper-dim); font-size:14px; }
+
+/* 침대에 누운 사람(js/library/list/roomView.js의 personHtml) — 방이 전부 흰색이라 침대와 구분되게 살짝
+   따뜻한 회색. 셋 면의 밝기 차이는 다른 가구와 같은 비율. */
+.rv-person .rv-top{ background:#F1ECE6; }
+.rv-person .rv-front{ background:#E2DBD2; }
+.rv-person .rv-side{ background:#D6CEC4; }

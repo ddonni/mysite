@@ -79,14 +79,40 @@ export function layoutWalls(n, { leftW, rightW, h, minW = 8 }) {
 
 // 바닥 위의 상자(침대·옷장) — 보이는 면은 윗면·앞(+y)·오른쪽(+x) 셋뿐이라 그것만. x·y는 바닥 위 위치,
 // w(x 방향)·d(y 방향)·h(높이), z = 바닥에서 띄운 높이.
-// top: 윗면 안에 넣을 것(공책 표지의 "?!" 등).
-function boxHtml(cls, { x, y, w, d, h, z = 0, top = '' }) {
+// top: 윗면 안에 넣을 것(공책 표지의 "?!" 등). rot: 바닥 위에서 돌린 각도(도, 상자 가운데 기준).
+function boxHtml(cls, { x, y, w, d, h, z = 0, top = '', rot = 0 }) {
   return `
-    <div class="rv-box ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${d}px;transform:translateZ(${z}px)">
+    <div class="rv-box ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${d}px;transform:translateZ(${z}px)${rot ? ` rotateZ(${rot}deg)` : ''}">
       <div class="rv-face rv-top" style="transform:translateZ(${h}px)">${top}</div>
       <div class="rv-face rv-front" style="left:0;top:${d - h}px;width:${w}px;height:${h}px"></div>
       <div class="rv-face rv-side" style="left:${w}px;top:${d - h}px;width:${d}px;height:${h}px"></div>
     </div>`;
+}
+
+// 침대에 누운 사람(2026-11-29 사용자 요청 "침대에 다리 꼬고 머리 뒤로 손 한 사람") — 침대와 같은 상자들로 만든
+// 블록 인형. 머리는 베개 위(왼쪽 벽 쪽), 발은 침대 끝 쪽. 두 팔은 머리 뒤로 깍지 껴서 팔꿈치만 양옆으로 나오고,
+// 다리는 한쪽 정강이를 다른 쪽 위에 올려 발목에서 꼼. 위치·크기는 바닥(L) 기준이라 침대와 함께 커지고 작아짐.
+function personHtml(L) {
+  const u = (v) => v * L;
+  const bed = u(0.045); // 침대 윗면 높이
+  const pillow = bed + u(0.016); // 베개 윗면 높이
+  const cy = u(0.2); // 몸 가운데 줄(베개 가운데)
+  const part = (cls, o) => boxHtml(`rv-person ${cls}`, o);
+  return [
+    // 머리(베개 위) — 머리 뒤 손은 머리에 가려 안 보이고, 팔꿈치만 양옆으로
+    part('rv-head', { x: u(0.045), y: cy - u(0.026), w: u(0.05), d: u(0.052), h: u(0.046), z: pillow }),
+    part('rv-arm', { x: u(0.05), y: cy - u(0.068), w: u(0.07), d: u(0.024), h: u(0.02), z: pillow, rot: 12 }),
+    part('rv-arm', { x: u(0.05), y: cy + u(0.044), w: u(0.07), d: u(0.024), h: u(0.02), z: pillow, rot: -12 }),
+    // 몸통(어깨~엉덩이)
+    part('rv-body', { x: u(0.098), y: cy - u(0.036), w: u(0.125), d: u(0.072), h: u(0.036), z: bed }),
+    // 아래 다리(쭉 뻗음) + 발
+    part('rv-leg', { x: u(0.215), y: cy + u(0.002), w: u(0.165), d: u(0.026), h: u(0.024), z: bed }),
+    part('rv-foot', { x: u(0.378), y: cy + u(0.002), w: u(0.016), d: u(0.026), h: u(0.04), z: bed }),
+    // 위 다리: 허벅지는 나란히, 정강이는 아래 다리 위로 비스듬히 올려 발목에서 꼬고, 발은 반대편으로 삐죽
+    part('rv-leg', { x: u(0.215), y: cy - u(0.03), w: u(0.085), d: u(0.026), h: u(0.024), z: bed }),
+    part('rv-leg', { x: u(0.29), y: cy - u(0.012), w: u(0.085), d: u(0.024), h: u(0.022), z: bed + u(0.012), rot: 18 }),
+    part('rv-foot', { x: u(0.368), y: cy + u(0.02), w: u(0.016), d: u(0.024), h: u(0.036), z: bed + u(0.02) }),
+  ].join('');
 }
 
 // 벽에 걸 그림 — 사진(음악은 앨범 표지), ?! 영상이면 유튜브 썸네일, 없으면 null(제목·글을 대신 씀).
@@ -292,6 +318,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook } = {}) {
              벽 높이는 화면 모양 따라 바뀌어도 가구는 그대로 */ ''}
         ${boxHtml('rv-bed', { x: 0, y: L * 0.06, w: L * 0.42, d: L * 0.28, h: L * 0.045 })}
         ${boxHtml('rv-pillow', { x: L * 0.025, y: L * 0.095, w: L * 0.075, d: L * 0.21, h: L * 0.016, z: L * 0.045 })}
+        ${personHtml(L)}
         ${boxHtml('rv-wardrobe', { x: 0, y: L * 0.58, w: L * 0.15, d: L * 0.28, h: Math.min(H * 0.85, L * 0.36) })}
         ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 ?! 공책(사용자 요청) */ ''}
         ${boxHtml('rv-desk', { x: L * 0.73, y: L * 0.8, w: L * 0.2, d: L * 0.13, h: L * 0.1 })}
