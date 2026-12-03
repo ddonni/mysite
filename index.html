@@ -70,6 +70,18 @@
   <a class="add my-room" id="myRoomCta" hidden></a>
 </nav>
 
+<!-- 손님(로그인 전, 내 기록 없음)이 첫 화면에 오면 기록 대신 이것만(js/library/main.js의 showGuestLanding).
+     기록을 쓰려면 구글 로그인 — 남의 기록 구경은 로그인 없이. -->
+<section class="guest-landing" id="guestLanding" hidden>
+  <h1>읽고, 보고, 들은 걸 모아 두는 나만의 기록</h1>
+  <p>구글 계정으로 로그인하면 바로 시작할 수 있어요.<br>다른 사람의 기록은 로그인 없이 구경할 수 있어요.</p>
+  <div class="guest-google" id="guestGoogle"></div>
+  <div class="guest-links">
+    <a href="rooms">기록 둘러보기</a>
+    <a id="guestDev">개발자의 기록 구경하기</a>
+  </div>
+</section>
+
 <main class="wrap">
 
   <!-- 카드 격자 — 인생작(황금 카드)이 앞에, 나머지가 최신순으로(js/library/list/cardsView.js) -->

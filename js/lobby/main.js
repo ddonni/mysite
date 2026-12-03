@@ -57,7 +57,7 @@ function boot() {
   return Promise.all([roomContext, roomInfo, roomRecords, publicRooms])
     .then(([ctx, info, records, rooms]) => {
       if (info && info.missing) { // 가운데는 늘 내 방이라 "내 방이 없어진" 경우뿐
-        alert('내 방을 찾지 못했어요. 새 방을 하나 만들게요.');
+        alert('내 기록을 찾지 못했어요. 구글로 다시 로그인해 주세요.');
         forgetMyRoom();
         window.location.reload();
         return;

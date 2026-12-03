@@ -17,12 +17,20 @@ if (params.has('room')) {
   history.replaceState(history.state, '', location.pathname + (q ? `?${q}` : '') + location.hash);
 }
 
-export const roomContext = getMyRoom().then((mine) => ({
-  mine,
-  viewingCode: mine.code,
-  readOnly: false,
-  focusCode: urlRoom && urlRoom !== mine.code ? urlRoom : null,
-}));
+// 손님(로그인 전 — 내 기록 없음)은 가운데에 둘 방이 없어서 첫 화면으로: 남의 기록 링크로 왔으면 그 기록, 아니면
+// 로그인 안내. 끝나지 않는 Promise라 아래 요청들(내 방 정보·기록)은 안 나감.
+export const roomContext = getMyRoom().then((mine) => {
+  if (mine.guest) {
+    window.location.replace(urlRoom ? `./?room=${encodeURIComponent(urlRoom)}` : './');
+    return new Promise(() => {});
+  }
+  return {
+    mine,
+    viewingCode: mine.code,
+    readOnly: false,
+    focusCode: urlRoom && urlRoom !== mine.code ? urlRoom : null,
+  };
+});
 
 // 지금 보는 방의 API 주소. 코드는 주소창(?room=)에서 온 값이라 아무 문자열일
 // 수 있어서, 경로에 그대로 끼우면 `/`나 `?` 때문에 엉뚱한 경로를 조회하게 될

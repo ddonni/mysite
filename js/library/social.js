@@ -63,6 +63,7 @@ export function initSocial({ mine, viewingCode, readOnly }) {
   // 이 브라우저의 내 방에 구글 계정이 연동돼 있는지 — 한 번만 물어봄.
   let linkedPromise = null;
   const isLinked = () => {
+    if (mine.guest) return Promise.resolve(false); // 손님(로그인 전)은 늘 로그인 안내
     if (!linkedPromise) {
       linkedPromise = fetch(`${API_BASE}/api/rooms/${encodeURIComponent(mine.code)}/google`, { headers: { 'X-Room-Token': mine.token } })
         .then((res) => (res.ok ? res.json() : null))

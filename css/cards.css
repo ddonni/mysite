@@ -774,3 +774,24 @@ body.cards .row-rating .stars-view .fg{ height:12px; }
 .lib-bar .bar-link.bar-add{ font-size:17px; line-height:1; padding:4px 12px; }
 body.read-only .lib-bar .owner-only{ display:none; }
 @media (max-width:640px){ .lib-bar .bar-link{ padding:5px 8px; font-size:12px; } }
+
+/* 손님(로그인 전) 첫 화면 — 기록 대신 로그인 안내만(js/library/main.js의 showGuestLanding). 위 줄엔 ☰ 메뉴만 남김
+   (서랍에 기록 둘러보기·개발자의 기록·코드로 기록 보기·의견 보내기). */
+.guest-landing[hidden]{ display:none; }
+body.guest-home .profile-head, body.guest-home .wrap, body.guest-home #social,
+body.guest-home .site-nav.lib-bar > :not(.nav-menu){ display:none !important; }
+.guest-landing{
+  min-height:calc(100vh - 140px); display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:18px; padding:24px max(16px, env(safe-area-inset-left)); text-align:center;
+}
+.guest-landing h1{ margin:0; font-size:clamp(20px, 4vw, 28px); font-weight:400; word-break:keep-all; }
+.guest-landing p{ margin:0; font-size:14px; line-height:1.7; color:var(--paper-dim); word-break:keep-all; }
+.guest-google{ min-height:40px; display:flex; justify-content:center; }
+.guest-google .google-linked{ font-size:13px; color:var(--paper-dim); }
+.guest-links{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.guest-links a{
+  font-size:13px; padding:7px 14px; text-decoration:none; color:var(--paper);
+  background:var(--chip); border-radius:0;
+}
+.guest-links a:hover{ background:#E9EAED; }
+.guest-links a[hidden]{ display:none; }

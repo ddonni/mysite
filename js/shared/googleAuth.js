@@ -1,6 +1,6 @@
-// "구글 계정으로 내 방 복구/연결" — 로그인 시스템이 아니라, 이 브라우저의
-// localStorage가 지워지거나(캐시 삭제, 새 기기) 원래 방을 잃어버렸을 때
-// 구글 계정으로 token을 되찾아오기 위한 기능. 서버(POST /api/auth/google)
+// 구글 로그인 — 2026-12-03부터 기록을 쓰려면 필수(보는 건 로그인 없이). 처음 오는 사람(이 브라우저에
+// 방이 없는 손님)은 로그인하면 서버가 그 계정의 방을 돌려주거나 새로 만들어 줌. 이미 방이 있는
+// 브라우저(예전에 로그인 없이 만든 방)는 지금처럼 그 방에 계정을 연결하거나, 계정에 연결된 방을 되찾음. 서버(POST /api/auth/google)
 // 가 "이 구글 계정이 이미 어떤 방에 연결돼 있으면 그 방을 돌려주고,
 // 아니면 지금 브라우저가 갖고 있는 방에 새로 연결"을 한 번에 처리해줘서,
 // 버튼도 콜백도 하나로 끝남 — "연결하기"/"복구하기" 버튼을 따로 안 둠.
@@ -34,6 +34,8 @@ function renderGoogleButton(containerEl) {
 // "연동 해제"를 눈에 안 띄게 따로 둠.
 export function initGoogleAuth(containerEl, mine, unlinkEl) {
   if (!GOOGLE_CLIENT_ID || !containerEl || !mine) return;
+  // 손님(내 기록 없음)은 물어볼 방이 없으니 바로 로그인 버튼.
+  if (!mine.code) { renderGoogleButton(containerEl); return; }
 
   fetch(`${API_BASE}/api/rooms/${mine.code}/google`, { headers: { 'X-Room-Token': mine.token } })
     .then((res) => (res.ok ? res.json() : null))
@@ -73,7 +75,20 @@ function handleCredential(response) {
     }),
   })
     .then((res) => (res.ok ? res.json() : Promise.reject()))
-    .then(({ code, token, linked_new, current_empty }) => {
+    .then(({ code, token, linked_new, current_empty, created }) => {
+      // 손님(이 브라우저에 방이 없음)이 로그인 — 계정의 방(있던 것이든 새로 만든 것이든)으로 바로 들어감.
+      if (!stored) {
+        adoptRoom({ code, token });
+        window.location.reload();
+        return;
+      }
+      // 저장돼 있던 방 token이 틀려서(다른 기기에서 바뀌었거나 지워진 방) 서버가 이 계정의 새 방을 만든 경우.
+      if (created) {
+        adoptRoom({ code, token });
+        alert('이 브라우저에 저장된 기록 정보가 맞지 않아, 이 구글 계정으로 새 기록을 만들었어요.');
+        window.location.reload();
+        return;
+      }
       if (linked_new) {
         // 처음 연결된 것 — 지금 방은 그대로지만 token은 바뀜(서버가 구글 계정으로
         // 다시 만들 수 있는 token으로 교체, 백엔드 crud.linked_token). 그래서 응답의

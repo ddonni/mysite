@@ -13,8 +13,9 @@ import { initRoomNav } from '../shared/roomNav.js';
 import { displayTitle, featureLabel, withEunNeun, withEulReul } from './list/itemFormat.js';
 import { watchForSlow, SLOW_MESSAGE } from '../shared/slow.js';
 import { getPlayer } from '../shared/youtube.js';
-import { API_BASE } from '../shared/config.js';
+import { API_BASE, DEVELOPER_ROOM_CODE } from '../shared/config.js';
 import { forgetMyRoom, roomLink } from '../shared/room.js';
+import { initGoogleAuth } from '../shared/googleAuth.js';
 
 // 남의 방을 구경하는 사람의 "내 방으로" 버튼 문구 — 내 방이 비었으면 "만들기"(방은 이
 // 페이지를 연 순간 이미 만들어져 있고, 이 링크는 거기로 이동만 함), 모르면 "돌아가기".
@@ -46,13 +47,13 @@ function reload() {
 
 // 방 코드가 서버에 없으면(404) 알려줌 — 남의 방이면 내 방으로 돌려보내고, 내 방이면
 // (로컬/운영 서버를 오가며 테스트했거나 방이 실제로 사라진 경우) 낡은 방 정보를 지우고
-// 새로고침해서 새 방을 만들게 함. 있으면 true.
+// 새로고침해서 로그인 화면(손님)으로 보냄. 있으면 true.
 function checkRoomExists({ viewingCode, readOnly }) {
   return fetch(`${API_BASE}/api/rooms/${encodeURIComponent(viewingCode)}`)
     .then((res) => {
       if (res.status !== 404) return true;
       if (!readOnly) {
-        alert('내 기록을 찾지 못했어요. 새로 하나 만들게요.');
+        alert('내 기록을 찾지 못했어요. 구글로 다시 로그인해 주세요.');
         forgetMyRoom();
         window.location.reload();
       } else {
@@ -69,8 +70,10 @@ function showMyRoomCta(mine) {
   const cta = document.getElementById('myRoomCta');
   if (!cta) return;
   cta.href = './';
-  cta.textContent = myRoomLabel(null);
+  // 손님(로그인 전) — 첫 화면의 로그인 안내로.
+  cta.textContent = myRoomLabel(mine.guest ? true : null);
   cta.hidden = false;
+  if (mine.guest) return;
   fetch(`${API_BASE}/api/rooms/${encodeURIComponent(mine.code)}/records`)
     .then((res) => (res.ok ? res.json() : null), () => null)
     .then((records) => { if (Array.isArray(records)) cta.textContent = myRoomLabel(records.length === 0); });
@@ -81,8 +84,21 @@ let currentItems = []; // 마지막으로 받은 기록 — 새 기록 창 검�
 
 const navEl = document.querySelector('.site-nav');
 
+// 손님(이 브라우저에 내 기록 없음)이 첫 화면에 바로 오면 — 기록 대신 로그인 안내(2026-12-03 사용자 결정 "보는 건
+// 그대로, 기록하려면 구글 로그인"). 남의 기록 구경(기록 둘러보기·개발자의 기록)은 로그인 없이.
+function showGuestLanding(mine) {
+  document.body.classList.add('guest-home');
+  const el = document.getElementById('guestLanding');
+  el.hidden = false;
+  initGoogleAuth(document.getElementById('guestGoogle'), mine);
+  const dev = document.getElementById('guestDev');
+  if (DEVELOPER_ROOM_CODE) dev.href = roomLink('./', DEVELOPER_ROOM_CODE.toUpperCase(), null);
+  else dev.hidden = true;
+}
+
 initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
   const { mine, viewingCode, readOnly } = ctx;
+  if (ctx.guest && !viewingCode) { showGuestLanding(mine); return; }
   setRoom(viewingCode, readOnly ? null : mine.token);
   setActor(mine);
   document.body.classList.toggle('read-only', readOnly);

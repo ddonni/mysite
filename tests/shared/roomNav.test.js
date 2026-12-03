@@ -122,3 +122,37 @@ describe('상단 메뉴와 서랍', () => {
     expect(room.querySelector('.room-copy').textContent).toBe('코드 복사');
   });
 });
+
+describe('손님(로그인 전 — 이 브라우저에 내 기록 없음)', () => {
+  async function initGuestAt(url, currentPage = './') {
+    vi.resetModules();
+    localStorage.clear(); // 저장된 내 기록 없음
+    window.history.pushState({}, '', url);
+    const { initRoomNav } = await import('../../js/shared/roomNav.js');
+    document.body.innerHTML = `
+      <nav class="site-nav">
+        <button type="button" class="nav-menu" aria-expanded="false"></button>
+        <a href="./" data-page="./" data-cat="all">전체</a>
+      </nav>`;
+    const navEl = document.querySelector('.site-nav');
+    return initRoomNav({ navEl, currentPage });
+  }
+
+  it('첫 화면: 읽기 전용 손님, 서랍은 내 기록 코드 대신 로그인 안내', async () => {
+    const ctx = await initGuestAt('/');
+    expect(ctx.guest).toBe(true);
+    expect(ctx.readOnly).toBe(true);
+    expect(ctx.viewingCode).toBeNull();
+    const room = document.querySelector('.nav-drawer .drawer-room');
+    expect(room.textContent).toContain('구글로 로그인하고 내 기록 만들기');
+    expect(room.querySelector('.room-tag.mine')).toBeNull();
+  });
+
+  it('남의 기록은 로그인 없이 구경 — 그 방 기준 링크, 돌아갈 곳은 로그인', async () => {
+    const ctx = await initGuestAt('/?room=FRND99');
+    expect(ctx.readOnly).toBe(true);
+    expect(ctx.viewingCode).toBe('FRND99');
+    expect(document.querySelector('a[data-page="./"]').getAttribute('href')).toBe('./?room=FRND99');
+    expect(document.querySelector('.nav-drawer .room-home').getAttribute('href')).toBe('./');
+  });
+});

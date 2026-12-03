@@ -30,10 +30,7 @@ function writeStored(room) {
   history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
 })();
 
-let creating = null;
-
-// 지금 이 브라우저가 갖고 있는 방을 읽기만 함(없으면 null) — getMyRoom과
-// 달리 없다고 새로 만들지 않음. googleAuth.js가 "구글 계정으로 복구"
+// 지금 이 브라우저가 갖고 있는 방을 읽기만 함(없으면 null). googleAuth.js가 "구글 계정으로 복구"
 // 요청을 보낼 때 "지금 브라우저의 방"을 함께 실어 보내는 데 씀.
 export function getStoredRoom() {
   return readStored();
@@ -48,35 +45,20 @@ export function adoptRoom(room) {
 
 // 지금 이 브라우저가 "내 방"으로 여기는 정보를 지움 — 그 방이 지금 보고
 // 있는 서버에는 없는 걸로 확인됐을 때(로컬/운영 서버를 오가며 테스트하는
-// 경우 등) main.js가 불러서, 다음 getMyRoom()이 새 방을 만들게 함.
+// 경우 등) main.js가 불러서, 다음 getMyRoom()이 손님(GUEST)을 돌려주게 함 — 다시 구글로 로그인하면 됨.
 export function forgetMyRoom() {
   try { localStorage.removeItem(KEY); } catch (e) {}
 }
 
-// 내 방의 {code, token}을 반환. 아직 없으면 서버에 새로 만듦. 여러
-// 모듈이 동시에 불러도 방 생성 요청은 한 번만 나가도록 캐싱해둠.
+// 이 브라우저에 내 방이 없을 때 getMyRoom이 돌려주는 "손님" — 2026-12-03부터 기록을 쓰려면 구글 로그인이라
+// (사용자 결정 "보는 건 그대로, 기록하려면 로그인"), 예전처럼 처음 온 브라우저에 방을 저절로 만들지 않음. 손님은
+// 남의 기록을 구경만 하고, 구글로 로그인하면(googleAuth.js) 서버가 그 계정의 방을 돌려주거나 새로 만들어 줌.
+export const GUEST = Object.freeze({ code: null, token: null, guest: true });
+
+// 내 방의 {code, token} — 없으면 GUEST(서버에 아무것도 안 물음). 예전 이름 그대로 Promise로 돌려줌(부르는 곳이 많음).
 export function getMyRoom() {
   const stored = readStored();
-  if (stored && stored.code && stored.token) return Promise.resolve(stored);
-  if (!creating) {
-    creating = fetch(API_BASE + '/api/rooms', { method: 'POST' })
-      .then((res) => {
-        // res.ok를 안 보고 바로 res.json()을 믿으면, 방 생성 제한(429)
-        // 같은 에러 응답의 본문({"detail": "..."})을 진짜 방인 줄 알고
-        // localStorage에 그대로 저장해버림 — code/token이 없는 이
-        // "방"으로는 이후 모든 요청이 조용히 실패함.
-        if (!res.ok) throw new Error(`room creation failed (${res.status})`);
-        return res.json();
-      })
-      .then((room) => { writeStored(room); return room; })
-      .catch((err) => {
-        // 실패를 계속 캐싱해두면 다음 호출도 똑같이 실패한 채로 끝나버림
-        // — 비워서 다음 getMyRoom() 호출이 다시 시도하게 함.
-        creating = null;
-        throw err;
-      });
-  }
-  return creating;
+  return Promise.resolve(stored && stored.code && stored.token ? stored : GUEST);
 }
 
 // 지금 화면에 띄워야 할 방 코드: 주소의 ?room=이 있으면 그 방(남의

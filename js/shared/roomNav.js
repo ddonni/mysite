@@ -103,10 +103,15 @@ function wireDrawer(drawer, menuBtn) {
 function renderRoomBox(el, { mine, viewingCode, readOnly, currentPage }) {
   // 보고 있는 방이 "개발자의 방"(config.js — 서랍의 "개발자의 방 구경하기"로 들어옴)이면 코드 대신 그렇게 표시함.
   const viewingDev = !!DEVELOPER_ROOM_CODE && viewingCode === DEVELOPER_ROOM_CODE.toUpperCase();
+  // 손님(내 기록 없음 — 로그인 전): 내 기록으로 돌아갈 곳 대신 첫 화면의 로그인으로.
+  const homeLink = mine.guest
+    ? '<a class="room-home" href="./">구글로 로그인하고 내 기록 만들기</a>'
+    : `<a class="room-home" href="${roomLink(currentPage, mine.code, mine.code)}">${CHEVRON_LEFT}내 기록으로 돌아가기</a>`;
+  if (readOnly && !viewingCode) { el.innerHTML = homeLink; return; } // 손님이 첫 화면(아무 기록도 안 보는 중)
   if (readOnly) {
     el.innerHTML = `
       <span class="room-tag readonly"><span class="viewing-label"></span> 보는 중 · 읽기 전용</span>
-      <a class="room-home" href="${roomLink(currentPage, mine.code, mine.code)}">${CHEVRON_LEFT}내 기록으로 돌아가기</a>`;
+      ${homeLink}`;
     // 주소창의 ?room= 값이라 아무 문자열이나 들어올 수 있음 — innerHTML에 직접 끼우지 않고
     // textContent로 넣어서 HTML 주입을 막음.
     const label = el.querySelector('.viewing-label');
@@ -144,6 +149,7 @@ function fillRoomLabels({ viewingCode, readOnly, viewingDev }) {
     el.classList.toggle('visiting', readOnly);
   });
   if (!els.length) return set;
+  if (!viewingCode) { set(MY_LABEL); return set; } // 손님이 첫 화면
   if (!readOnly) {
     set(MY_LABEL);
     fetch(`${API_BASE}/api/rooms/${encodeURIComponent(viewingCode)}`)
@@ -174,6 +180,9 @@ function showSettings(el, mine) {
   renderRoomSettings(el, mine);
 }
 
+// 손님(로그인 전)이 남의 기록 없이도 볼 수 있는 페이지 — 첫 화면(로그인 안내)과 기록 둘러보기.
+const GUEST_PAGES = ['./', 'rooms'];
+
 // currentPage: 지금 페이지 자신의 주소(예: 'rooms') — "코드로 기록 보기"나 "내 기록으로"를
 // 누르면 같은 페이지를 그 방으로 다시 여는 데 씀.
 // settings: 서랍에 방 설정을 그릴지(첫 화면만 — 구글 버튼 스크립트를 그 페이지만 불러서).
@@ -186,7 +195,13 @@ export function initRoomNav({ navEl, currentPage, settings = false }) {
 
   return getMyRoom().then((mine) => {
     const viewingCode = getViewingRoomCode(mine.code);
-    const readOnly = viewingCode !== mine.code;
+    // 손님(내 기록 없음)은 어디서든 읽기 전용 — 기록을 쓰려면 구글 로그인(room.js의 GUEST).
+    const readOnly = !!mine.guest || viewingCode !== mine.code;
+    // 손님이 남의 기록도 안 보는 채로 "내 기록이 있어야 하는 페이지"(3D 도서관·티어리스트·캔버스)에 오면 첫 화면(로그인)으로.
+    if (mine.guest && !viewingCode && !GUEST_PAGES.includes(currentPage)) {
+      window.location.replace('./');
+      return new Promise(() => {});
+    }
 
     // 페이지 사이를 오갈 때도 지금 보고 있는 방을 유지 — 위 줄·서랍뿐 아니라 페이지 안의
     // data-page 링크(로비의 3D 대신 뜨는 링크 화면 등)까지. 둘러보기(rooms)도 보던 방을 들고
@@ -217,6 +232,6 @@ export function initRoomNav({ navEl, currentPage, settings = false }) {
       if (code) window.location.href = roomLink(currentPage, code, mine.code);
     });
 
-    return { mine, viewingCode, readOnly };
+    return { mine, viewingCode, readOnly, guest: !!mine.guest };
   });
 }
