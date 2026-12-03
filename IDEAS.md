@@ -29,16 +29,26 @@
 ### 4. 크롬 확장 프로그램
 - 나중에. 브라우저에서 바로 기록.
 
-### 5. 기록을 종류별로 나누기 — TODO · TO BUY · WISH · LIKE · 기타
+### 5. 기록을 종류별로 나누기 — TODO · TO BUY · WISH · Daily log (만듦, 2026-12-03 — 아직 배포 전)
 정한 것:
-- **AI가 자동으로 나눔.**
-- **TODO는 체크하면 표시만**(지우지 않음).
-- **종류가 없는 기록은 기타** — 지금까지 쌓인 기록도 기타.
+- 종류는 넷: **TODO · TO BUY · WISH · Daily log**(처음 안의 LIKE·기타 대신). 종류가 없는 기록(지금까지 쌓인 것 포함)은 Daily log.
+- **AI가 자동으로 나눔** — `claude-haiku-5-5`(기록 하나에 1원도 안 듦). 저장은 바로, 분류는 백그라운드. 실패·거절이면 Daily log.
+- **TODO · TO BUY · WISH는 체크하면 표시만**(지우지 않음).
+- 보이는 곳: **내 방 옷장 문**을 네 칸으로 — 종류 이름만 크게, 누르면 큰 목록(탭 넷, 추가·수정·삭제·체크·종류 바꾸기,
+  글·사진·유튜브 한 기록으로, 쓴 시각 시:분). 처음엔 방 바깥 네 귀퉁이에 붙였다가 사용자가 옷장 문으로 바꿈.
+  책상 위 공책은 Daily log로 가는 또 다른 입구.
 
-만들 때 메모:
-- 백엔드 `Record`에 `kind`(todo/buy/wish/like/etc, 비면 기타)와 `done`(bool) 칸 추가 — alembic 마이그레이션(지금 head: `b9e1c3d5f7a2`).
-- 분류는 Claude API(Python SDK `anthropic`)로. 저장은 바로 하고 분류는 FastAPI 백그라운드 작업으로 — 단축어가 느려지지 않게.
-  API 키(`ANTHROPIC_API_KEY`)가 없으면 그냥 기타.
-- 키는 EC2 환경 변수에 직접 넣어야 함(vi로). 저장소에는 절대 적지 않음.
-- AI가 틀릴 수 있으니 종류를 손으로 바꾸는 방법도 있으면 좋음.
-- 프론트: 공책(`js/library/list/notebook.js`)에 종류별 칸, TODO 체크.
+만든 것:
+- 백엔드: `records.kind`·`done`·`created_at`(마이그레이션 `c6d8e0f2a4b1`·`d8f0a2c4e6b3`), `PUT .../kind`·`.../done`,
+  `app/classify.py`.
+- 프론트: `js/library/list/noteBoards.js`(옷장 문 칸·큰 목록), `roomView.js`(옷장 문).
+- 키는 SSM Parameter Store `/mysite/backend/ANTHROPIC_API_KEY`(SecureString) — 서버가 켜질 때 받아 감. 저장소에는 절대 적지 않음.
+
+### 6. UI 개선
+- 전체적으로 다듬기(구체적인 건 정할 때 적기).
+
+### 7. 캘린더 보기
+- 기록을 달력으로 — 날짜(`date`)와 쓴 시각(`created_at`, 2026-12-03부터)으로 그날 남긴 작품·기록을 모아 봄.
+
+### 8. 방 기록 편집에서 카테고리 바꾸기
+- 지금은 기록을 고칠 때 카테고리 탭이 잠겨 있음(`modal.js`) — 잘못 넣은 책을 영화로 옮기는 것처럼 카테고리도 바꿀 수 있게.
