@@ -21,7 +21,7 @@ const imageIn = (files) => [...(files || [])].find((f) => f && f.type && f.type.
 export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = '', file = null, text = '' }) {
   root.innerHTML = `
     <div class="note-editor">
-      <textarea class="note-input" maxlength="${NOTE_MAX}" rows="4" aria-label="?! 내용"
+      <textarea class="note-input" maxlength="${NOTE_MAX}" rows="4" aria-label="기록 내용"
         placeholder="아무거나 적거나 붙여 넣어요. 사진·유튜브 링크도 돼요."></textarea>
       <div class="note-photo" hidden>
         <img alt="">

@@ -323,7 +323,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook } = {}) {
         ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 ?! 공책(사용자 요청) */ ''}
         ${boxHtml('rv-desk', { x: L * 0.73, y: L * 0.8, w: L * 0.2, d: L * 0.13, h: L * 0.1 })}
         ${notes.length ? boxHtml('rv-notebook', { x: L * 0.78, y: L * 0.825, w: L * 0.1, d: L * 0.075, h: L * 0.008, z: L * 0.1,
-            top: `<button type="button" class="rv-notebook-btn" aria-label="?! 공책 열기" title="?! 공책">?!</button>` }) : ''}
+            top: `<button type="button" class="rv-notebook-btn" aria-label="기록 공책 열기" title="기록 공책">기록</button>` }) : ''}
       </div>
       </div>
     </div>`;

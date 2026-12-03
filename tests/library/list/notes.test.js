@@ -60,7 +60,7 @@ describe('?! 카드', () => {
     renderCards(grid, [video], { onListen, onEdit() {}, onDelete() {} });
     const card = grid.querySelector('.card');
     expect(card.querySelector('.note-video img').getAttribute('src')).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
-    expect(card.querySelector('.cat-icon[data-cat="note"] text').textContent).toBe('?!');
+    expect(card.querySelector('.cat-icon[data-cat="note"] text').textContent).toBe('기록');
     expect(card.querySelector('.card-title').textContent).toBe('유튜브 영상');
     card.querySelector('.note-play').click();
     expect(onListen).toHaveBeenCalledWith(video);
@@ -200,7 +200,7 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
 describe('왼쪽 위 + 카드', () => {
   it('칩마다 — 전체는 두 칸, ?!·카테고리·작품만은 한 칸', () => {
     expect(addCardChoices('all').map((c) => c.add)).toEqual(['all', 'note']);
-    expect(addCardChoices('note')).toEqual([{ add: 'note', label: '?!' }]);
+    expect(addCardChoices('note')).toEqual([{ add: 'note', label: '기록' }]);
     expect(addCardChoices('book')).toEqual([{ add: 'book', label: '책' }]);
     expect(addCardChoices('works')).toEqual([{ add: 'all', label: '기록' }]);
   });

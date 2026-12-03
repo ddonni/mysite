@@ -41,11 +41,11 @@ export function createNotebook({ onListen } = {}) {
     el.className = 'notebook';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', '?! 공책');
+    el.setAttribute('aria-label', '기록 공책');
     el.hidden = true;
     el.innerHTML = `
       <div class="nb-paper">
-        <header class="nb-head"><h2>?!</h2><button type="button" class="nb-close" aria-label="닫기">×</button></header>
+        <header class="nb-head"><h2>기록</h2><button type="button" class="nb-close" aria-label="닫기">×</button></header>
         <div class="nb-list"></div>
       </div>`;
     document.body.appendChild(el);

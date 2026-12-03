@@ -162,7 +162,7 @@ export function createModal({ onSaved, getItems = () => [] }) {
   // ---- ?! 탭(2026-11-27 사용자 요청 "작품 기록에 카테고리 하나 더 만들어서 ?!도") — 검색·입력 칸 대신 ?! 입력 칸
   // 하나(글·유튜브 링크·사진 — quickNote.js의 mountNoteEditor). 저장하면 창을 닫음. 고치기는 카드 뒷면에서.
   const noteTab = document.createElement('button');
-  noteTab.textContent = '?!';
+  noteTab.textContent = '기록';
   noteTab.dataset.key = 'note';
   noteTab.addEventListener('click', () => { if (noteEl.hidden) openNote(); });
   catTabsEl.appendChild(noteTab);

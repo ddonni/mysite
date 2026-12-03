@@ -13,7 +13,7 @@ export const CATS = [
   { key: 'anime', label: '애니' },
   { key: 'movie', label: '영화·시리즈' },
   { key: 'music', label: '음악' },
-  { key: 'note', label: '?!', private: true },
+  { key: 'note', label: '기록', private: true },
 ];
 // 작품(책·애니·영화·음악)만 — 새 기록 창·티어리스트는 이것만 다룸.
 export const WORK_CATS = CATS.filter((c) => !c.private);

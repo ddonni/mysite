@@ -85,7 +85,7 @@ const CAT_ICONS = {
     + '<path d="M13.5 3v6.5l1.3-1.1 1.3 1.1V3" fill="#FFD25A" stroke="#7A4A36" stroke-width="1"/></svg>',
   anime: '<svg viewBox="0 0 24 24"><text x="12" y="19" text-anchor="middle" font-size="19" font-weight="900" font-family="Arial Black, Arial, sans-serif" fill="#F06292" stroke="#B83B6A" stroke-width=".8">A</text></svg>',
   // ?! = 글자 그대로 "?!"(사용자 요청 — 애니의 A처럼 굵은 글자).
-  note: '<svg viewBox="0 0 24 24"><text x="12" y="18.5" text-anchor="middle" font-size="17" font-weight="900" font-family="Arial Black, Arial, sans-serif" letter-spacing="-1" fill="#17181C">?!</text></svg>',
+  note: '<svg viewBox="0 0 24 24"><text x="12" y="18.5" text-anchor="middle" font-size="10" font-weight="900" font-family="sans-serif" letter-spacing="-0.5" fill="#17181C">기록</text></svg>',
   movie: '<svg viewBox="0 0 24 24" stroke-linejoin="round">'
     + '<rect x="3" y="10" width="18" height="11" rx="2" fill="#3F4A5E" stroke="#232834" stroke-width="1.3"/>'
     + '<path d="M6 14h8M6 17h5" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>'

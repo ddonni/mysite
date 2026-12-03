@@ -60,7 +60,7 @@ export function shuffleForGrid(list, seed, known = null) {
 // 촘촘히 = 맨 앞 작은 점선 칸, 목록 = 맨 위 점선 줄. 내 기록이 비어 있어도 안내 글 대신 이것만. 칩에 따라: 전체는 위아래 두 칸(작품 기록 / ?!), ?! 칩은 "+ ?!",
 // 카테고리 칩은 "+ 책"처럼, 작품만은 "+ 기록". 버튼마다 data-add = onAdd에 넘길 칩 키.
 export function addCardChoices(tab) {
-  if (tab === 'all') return [{ add: 'all', label: '작품 기록' }, { add: 'note', label: '?!' }];
+  if (tab === 'all') return [{ add: 'all', label: '작품' }, { add: 'note', label: '기록' }];
   if (tab === WORKS_TAB) return [{ add: 'all', label: '기록' }];
   const cat = CATS.find((c) => c.key === tab);
   return [{ add: tab, label: cat ? cat.label : '기록' }];

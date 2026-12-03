@@ -626,7 +626,7 @@ describe('?! 탭', () => {
   it('?! 탭을 누르면 검색·입력 칸 대신 ?! 입력 칸, 저장하면 ?!로 저장하고 창을 닫음', async () => {
     modal.openAdd('book');
     const noteTab = [...document.querySelectorAll('#catTabs button')].find((b) => b.dataset.key === 'note');
-    expect(noteTab.textContent).toBe('?!');
+    expect(noteTab.textContent).toBe('기록');
     noteTab.click();
     const view = document.querySelector('.modal-note');
     expect(view.hidden).toBe(false);

@@ -9,7 +9,7 @@ import { SHORTCUT_URL } from './config.js';
 export function renderVoiceShortcut(el, mine, shortcutUrl = SHORTCUT_URL) {
   el.innerHTML = `
     <div class="drawer-section-title">아이폰 단축어</div>
-    <p class="shortcut-hint">버튼 하나로 말하면 ?!에 바로 저장돼요. 단축어를 추가할 때 묻는 코드와 토큰을 여기서 복사하세요.</p>
+    <p class="shortcut-hint">버튼 하나로 말하면 기록에 바로 저장돼요. 단축어를 추가할 때 묻는 코드와 토큰을 여기서 복사하세요.</p>
     <div class="shortcut-row">
       <button type="button" class="shortcut-copy" data-copy="code">코드 복사</button>
       <button type="button" class="shortcut-copy" data-copy="token">토큰 복사</button>
