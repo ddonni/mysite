@@ -29,4 +29,4 @@ export const DEVELOPER_ROOM_CODE = 'TTHB8N';
 
 // 아이폰 "?! 말하기" 단축어의 iCloud 공유 링크(js/shared/voiceShortcut.js — ☰ 서랍의 "단축어 받기").
 // 단축어 앱에서 공유 → iCloud 링크 복사로 얻음. 빈 문자열이면 링크를 안 띄우고 코드·토큰 복사만 보임.
-export const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/ebc1fa694c9c4ef99033e6a7f9b69b31';
+export const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/6edac140510647149ce395ef73929af3';
