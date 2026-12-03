@@ -9,8 +9,11 @@ import { shrinkImage } from './modal/shrinkImage.js';
 import { photoSrc } from '../shared/photoSrc.js';
 
 // parts = notePartsFrom(...)의 { memo, listen_url, photo_url }. id를 주면 그 ?!를 고침.
-export function saveNote(parts, id) {
-  return saveRecord({ cat: 'note', title: '', memo: parts.memo, listen_url: parts.listen_url, photo_url: parts.photo_url }, id);
+// kind: 모서리 게시판의 "+"로 쓸 때 그 종류(todo·buy·wish·log) — 안 주면 서버의 AI가 정함(새 기록일 때).
+export function saveNote(parts, id, kind) {
+  const body = { cat: 'note', title: '', memo: parts.memo, listen_url: parts.listen_url, photo_url: parts.photo_url };
+  if (kind) body.kind = kind;
+  return saveRecord(body, id);
 }
 
 const imageIn = (files) => [...(files || [])].find((f) => f && f.type && f.type.startsWith('image/'));

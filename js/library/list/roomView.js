@@ -10,6 +10,7 @@ import { escapeHtml, escapeAttr } from '../../shared/dom.js';
 import { photoSrc } from '../../shared/photoSrc.js';
 import { displayTitle } from './itemFormat.js';
 import { youtubeThumb } from '../noteText.js';
+import { wardrobeDoorHtml } from './noteBoards.js';
 
 const TILT = 60; // 내려다보는 각도(도)
 const COS = Math.cos((TILT * Math.PI) / 180); // 바닥이 세로로 줄어드는 비율
@@ -79,13 +80,14 @@ export function layoutWalls(n, { leftW, rightW, h, minW = 8 }) {
 
 // 바닥 위의 상자(침대·옷장) — 보이는 면은 윗면·앞(+y)·오른쪽(+x) 셋뿐이라 그것만. x·y는 바닥 위 위치,
 // w(x 방향)·d(y 방향)·h(높이), z = 바닥에서 띄운 높이.
-// top: 윗면 안에 넣을 것(공책 표지의 "?!" 등). rot: 바닥 위에서 돌린 각도(도, 상자 가운데 기준).
-function boxHtml(cls, { x, y, w, d, h, z = 0, top = '', rot = 0 }) {
+// top: 윗면 안에 넣을 것(공책 표지의 "?!" 등). side: 오른쪽(+x) 면 안에 넣을 것(옷장 문의 기록 게시판).
+// rot: 바닥 위에서 돌린 각도(도, 상자 가운데 기준).
+function boxHtml(cls, { x, y, w, d, h, z = 0, top = '', side = '', rot = 0 }) {
   return `
     <div class="rv-box ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${d}px;transform:translateZ(${z}px)${rot ? ` rotateZ(${rot}deg)` : ''}">
       <div class="rv-face rv-top" style="transform:translateZ(${h}px)">${top}</div>
       <div class="rv-face rv-front" style="left:0;top:${d - h}px;width:${w}px;height:${h}px"></div>
-      <div class="rv-face rv-side" style="left:${w}px;top:${d - h}px;width:${d}px;height:${h}px"></div>
+      <div class="rv-face rv-side" style="left:${w}px;top:${d - h}px;width:${d}px;height:${h}px">${side}</div>
     </div>`;
 }
 
@@ -285,7 +287,8 @@ function galleryHtml(cls, items, lay, part, { left, width }) {
 
 // containerEl에 방을 그림. list: 기록 전부(방은 칩과 따로). onOpen(it, 벽 순서): 벽의 작품을 누르면(큰 카드).
 // onNotebook(notes): 책상 위 공책을 누르면(?! 모음 — 공책은 ?!가 있을 때만, 남의 방엔 ?!가 안 와서 없음).
-export function renderRoom(containerEl, list, { onOpen, onNotebook } = {}) {
+// onBoard(key): 주면(내 방) 옷장 문에 ?! 게시판(TODO · TO BUY · WISH · Daily log — list/noteBoards.js), 칸을 누르면 그 목록.
+export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = {}) {
   const works = roomItems(list);
   const notes = roomNotes(list);
   const W = containerEl.clientWidth || window.innerWidth;
@@ -319,7 +322,8 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook } = {}) {
         ${boxHtml('rv-bed', { x: 0, y: L * 0.06, w: L * 0.42, d: L * 0.28, h: L * 0.045 })}
         ${boxHtml('rv-pillow', { x: L * 0.025, y: L * 0.095, w: L * 0.075, d: L * 0.21, h: L * 0.016, z: L * 0.045 })}
         ${personHtml(L)}
-        ${boxHtml('rv-wardrobe', { x: 0, y: L * 0.58, w: L * 0.15, d: L * 0.28, h: Math.min(H * 0.85, L * 0.36) })}
+        ${boxHtml('rv-wardrobe', { x: 0, y: L * 0.58, w: L * 0.15, d: L * 0.28, h: Math.min(H * 0.85, L * 0.36),
+            side: onBoard ? wardrobeDoorHtml(notes) : '' })}
         ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 ?! 공책(사용자 요청) */ ''}
         ${boxHtml('rv-desk', { x: L * 0.73, y: L * 0.8, w: L * 0.2, d: L * 0.13, h: L * 0.1 })}
         ${notes.length ? boxHtml('rv-notebook', { x: L * 0.78, y: L * 0.825, w: L * 0.1, d: L * 0.075, h: L * 0.008, z: L * 0.1,
@@ -333,6 +337,9 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook } = {}) {
     // 벽에 걸린 순서(왼쪽 벽 → 오른쪽 벽) — 큰 카드에서 옆 작품으로 넘길 때 씀.
     const order = [...leftItems, ...rightItems];
     containerEl.querySelectorAll('.rv-work').forEach((b) => b.addEventListener('click', () => onOpen(byId.get(b.dataset.id), order)));
+  }
+  if (onBoard) {
+    containerEl.querySelectorAll('.rv-door-panel').forEach((b) => b.addEventListener('click', () => onBoard(b.dataset.board)));
   }
   const notebookBtn = containerEl.querySelector('.rv-notebook-btn');
   if (notebookBtn && onNotebook) notebookBtn.addEventListener('click', () => onNotebook(notes));

@@ -11,6 +11,7 @@ import { renderCards, deal } from './list/cardsView.js';
 import { renderCompact, createCardDialog } from './list/compactViews.js';
 import { renderRoom } from './list/roomView.js';
 import { createNotebook } from './list/notebook.js';
+import { createBoardDialog, noteKind } from './list/noteBoards.js';
 import { droppedNote, openNoteDraft } from './quickNote.js';
 
 // 보기 방식 — 'cards'(뒤집는 카드, 기본) · 'dense'(촘촘히) · 'list'(목록). 고른 건 이 브라우저에 기억함.
@@ -93,7 +94,9 @@ function addCardEl(tab, { onAdd, onNote }, view) {
 
 // onAdd(cat): 맨 앞 "+"의 작품 기록 — 새 기록 창을 엶.
 // onSaveNote(it|null, parts) → Promise: ?! 저장(null이면 새로) — 맨 앞 칸의 입력 칸·카드 뒷면에서 고치기가 씀.
-export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTabChange, onAdd, onSaveNote, readOnly, initialTab, initialView }) {
+// onNoteKind(it, kind)·onNoteDone(it, done)·onNoteAdd(kind, parts)·onSaveNote(it, parts)·onDelete(id): 옷장 문 ?! 게시판의 큰 목록
+// (list/noteBoards.js) — 내 기록만.
+export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTabChange, onAdd, onSaveNote, onNoteKind, onNoteDone, onNoteAdd, readOnly, initialTab, initialView }) {
   const tabsEl = document.getElementById('tabs');
   const listEl = document.getElementById('list');
 
@@ -114,6 +117,18 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   });
   // 내 방 책상 위 공책 → ?! 모음(날짜 + 내용), 유튜브는 작은 플레이어로.
   const notebook = createNotebook({ onListen });
+  // 옷장 문 게시판을 누르면 뜨는 큰 목록(TODO · TO BUY · WISH · Daily log).
+  const boardDialog = createBoardDialog({
+    toggle: (it) => onNoteDone(it, !it.done),
+    setKind: (it, kind) => onNoteKind(it, kind),
+    add: (kind, parts) => onNoteAdd(kind, parts),
+    edit: (it, parts) => onSaveNote(it, parts),
+    remove: (it) => onDelete(it.id),
+    listen: onListen,
+  });
+  const allNotes = () => currentItems.filter((it) => it.cat === 'note');
+  // 내 방 옷장 문의 칸을 누르면 그 종류의 큰 목록(남의 방엔 없음).
+  const onBoard = readOnly || !onNoteAdd ? null : (key) => boardDialog.open(key, allNotes());
   const cardDialog = createCardDialog({ onEdit, onDelete, onFeature, onListen, onLike, onSaveNote, readOnly });
   // 맨 앞 칸 → 입력 칸. 취소하면 그 칸만 원래 "+"로(목록 전체를 다시 그리지 않음 — 덱 효과가 다시 안 나게).
   const onNote = (slot, dropped = {}) => openNoteDraft(slot, {
@@ -171,7 +186,9 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     if (view === 'room') {
       renderRoom(listEl, shuffleForGrid(currentItems, seed, knownIds), {
         onOpen: (it, order) => cardDialog.open(it, { front: true, list: order }),
-        onNotebook: (notes) => notebook.open(notes),
+        // 책상 위 공책 = Daily log로 가는 또 다른 입구(사용자 결정) — 그 종류만.
+        onNotebook: (notes) => notebook.open(notes.filter((n) => noteKind(n) === 'log')),
+        onBoard,
       });
       shownIds = null; // 방에서 나올 땐 카드를 처음부터 나눠줌
       return;
@@ -217,6 +234,7 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
       if (!knownIds) knownIds = new Set(items.map((i) => i.id)); // 처음 받은 기록 — 그 뒤에 생긴 건 맨 앞
       renderTabs();
       renderBody();
+      boardDialog.update(allNotes()); // 큰 목록이 열려 있으면(체크·추가 뒤) 새 데이터로
     },
   };
 }

@@ -42,6 +42,11 @@
 .rv-top{ inset:0; background:#FFFFFF; }
 .rv-front{ background:#EBEBE9; transform-origin:0 100%; transform:rotateX(-90deg); }
 .rv-side{ background:#E0E0DE; transform-origin:0 100%; transform:rotateZ(-90deg) rotateX(-90deg); }
+/* 면끼리 만나는 모서리에 배경이 실처럼 비쳐 보이던 틈(브라우저가 기운 면 가장자리를 반투명하게 그림) — 면마다 제
+   색으로 1px씩 바깥을 덮어 이웃 면과 겹치게 함(사용자 요청 "옷장 면 사이에 틈 없애줘"). */
+.rv-top{ box-shadow:0 0 0 1px #FFFFFF; }
+.rv-front{ box-shadow:0 0 0 1px #EBEBE9; }
+.rv-side{ box-shadow:0 0 0 1px #E0E0DE; }
 
 /* 위 줄은 화면 둘(js/library/main.js의 mode, 2026-11-27 사용자 설계):
    내 방 = 내 방 · 티어리스트 · 3D 도서관 · 방 기록 편집하기 · +   /   편집 = 카테고리 버튼 · 편집 완료.
@@ -92,7 +97,7 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 
 /* 책상 위 ?! 공책(roomView.js) — 방에서 눌리는 건 작품 사진과 이것뿐 */
 .rv-room .rv-notebook, .rv-room .rv-notebook *{ pointer-events:auto; }
-.rv-notebook .rv-top{ background:#F2F0EA; }
+.rv-notebook .rv-top{ background:#F2F0EA; box-shadow:0 0 0 1px #F2F0EA; }
 .rv-notebook-btn{
   display:flex; align-items:center; justify-content:center; width:100%; height:100%; padding:0; border:none; cursor:pointer;
   background:transparent; color:var(--paper); font:inherit; font-weight:800; font-size:9px; letter-spacing:-0.5px;
@@ -123,6 +128,71 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 
 /* 침대에 누운 사람(js/library/list/roomView.js의 personHtml) — 방이 전부 흰색이라 침대와 구분되게 살짝
    따뜻한 회색. 셋 면의 밝기 차이는 다른 가구와 같은 비율. */
-.rv-person .rv-top{ background:#F1ECE6; }
-.rv-person .rv-front{ background:#E2DBD2; }
-.rv-person .rv-side{ background:#D6CEC4; }
+.rv-person .rv-top{ background:#F1ECE6; box-shadow:0 0 0 1px #F1ECE6; }
+.rv-person .rv-front{ background:#E2DBD2; box-shadow:0 0 0 1px #E2DBD2; }
+.rv-person .rv-side{ background:#D6CEC4; box-shadow:0 0 0 1px #D6CEC4; }
+
+/* --- 옷장 문의 ?! 게시판(js/library/list/noteBoards.js의 wardrobeDoorHtml) — 문을 네 칸(2×2)으로 나눠 TODO · TO BUY ·
+   WISH · Daily log 이름만 크게. 칸을 누르면 큰 목록. --- */
+.rv-room .rv-wardrobe .rv-door, .rv-room .rv-wardrobe .rv-door *{ pointer-events:auto; }
+/* 네 칸이 문 전체를 틈 없이 채움(사용자 요청) — 칸 경계는 옅은 선 하나로만. */
+.rv-door{ position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:0; }
+.rv-door-panel:nth-child(odd){ box-shadow:inset -1px 0 rgba(23,24,28,0.08); }
+.rv-door-panel:nth-child(-n+2){ border-bottom:1px solid rgba(23,24,28,0.08) !important; }
+.rv-door-panel{
+  min-width:0; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center;
+  padding:4%; border:none; border-radius:0; cursor:pointer;
+  font:inherit; font-size:15px; line-height:1.15; color:var(--paper); background:rgba(255,255,255,0.55);
+}
+.rv-door-panel:hover, .rv-door-panel:focus-visible{ background:rgba(255,255,255,0.9); outline:none; }
+.rv-door-title{ font-weight:600; letter-spacing:0.04em; text-align:center; word-break:keep-all; }
+.rv-board-count{ margin-left:4px; font-weight:400; color:var(--paper-dim); font-variant-numeric:tabular-nums; }
+.rv-check{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0; font-size:10px; line-height:1; border:1px solid var(--paper); border-radius:0; background:#FFFFFF; color:#FFFFFF; cursor:pointer;
+}
+.rv-check[aria-pressed="true"]{ background:var(--paper); }
+
+/* 큰 목록 창 */
+.board-dialog{
+  position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:rgba(20,20,25,.35);
+}
+.board-dialog[hidden]{ display:none; }
+.bd-paper{
+  /* 높이를 고정 — 탭마다 목록 길이가 달라 창 크기가 바뀌면 가운데 정렬 때문에 탭이 위아래로 움직였음(사용자 요청). */
+  width:100%; max-width:520px; height:min(80vh, 640px); display:flex; flex-direction:column;
+  background:#FFFFFF; color:var(--paper); box-shadow:0 20px 60px rgba(0,0,0,.15);
+}
+.bd-head{ display:flex; align-items:center; gap:8px; padding:14px 14px 0; }
+.bd-tabs{ display:flex; gap:4px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.bd-tab{
+  flex:none; font:inherit; font-size:13px; padding:6px 10px; border:none; border-radius:0; cursor:pointer;
+  background:transparent; color:var(--paper-dim);
+}
+.bd-tab[aria-selected="true"]{ background:var(--paper); color:#FFFFFF; }
+.bd-tab[aria-selected="true"] .rv-board-count{ color:rgba(255,255,255,0.7); }
+.bd-add{ padding:12px 14px; }
+.bd-add .note-input{ min-height:0; }
+/* 위 탭·추가 칸은 그대로 두고 목록만 스크롤(사용자 요청 "상단 카테고리 고정") — flex 자식은 기본으로 내용만큼
+   늘어나서(min-height:auto) 창 전체가 길어졌었음. */
+.bd-paper{ overflow:hidden; }
+.bd-head, .bd-add{ flex:none; }
+.bd-list{ list-style:none; margin:0; padding:0 14px 14px; overflow-y:auto; flex:1 1 auto; min-height:0; overscroll-behavior:contain; }
+.bd-row{ display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+.bd-row .rv-check{ width:16px; height:16px; margin:2px 0 0; font-size:12px; flex:none; }
+.bd-body{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.bd-text{ margin:0; font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.bd-row.done .bd-text{ text-decoration:line-through; color:var(--paper-dim); }
+.bd-photo{ max-width:180px; max-height:180px; object-fit:cover; }
+.bd-date{ font-size:11px; color:var(--paper-dim); font-variant-numeric:tabular-nums; }
+.bd-kind{ flex:none; font:inherit; font-size:11.5px; padding:3px 4px; border:1px solid var(--line); border-radius:0; background:#FFFFFF; color:var(--paper-dim); }
+.bd-empty{ padding:24px 0; text-align:center; color:var(--paper-dim); font-size:13px; }
+/* 큰 목록 — 줄마다 종류·수정·삭제 */
+.bd-side{ flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.bd-del{ font:inherit; font-size:11.5px; padding:2px 6px; border:none; border-radius:0; background:none; color:var(--paper-dim); cursor:pointer; }
+.bd-del:hover{ color:#C2412F; }
+.bd-del.yes{ color:#FFFFFF; background:#C2412F; }
+.bd-confirm{ font-size:11.5px; color:#C2412F; white-space:nowrap; }
+.bd-row.editing .bd-body{ gap:0; }
+.bd-add-open{ font-size:13px; padding:6px 12px; }

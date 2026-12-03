@@ -8,6 +8,16 @@ import { youtubeThumb } from '../noteText.js';
 // "2026-11-25" → "2026.11.25"
 export const noteDate = (d) => (d || '').replace(/-/g, '.');
 
+// 처음 쓴 시각 "14:05"(한국 시간) — 시각 칸(created_at)이 생기기 전 기록이거나 모르면 ''(날짜만 보임).
+export function noteTime(it) {
+  if (!it || !it.created_at) return '';
+  const t = new Date(it.created_at);
+  if (Number.isNaN(t.getTime())) return '';
+  return t.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' });
+}
+// 날짜 + 시각 "2026.11.25 14:05"(시각을 모르면 날짜만).
+export const noteWhen = (it) => [noteDate(it.date), noteTime(it)].filter(Boolean).join(' ');
+
 // 최신순(날짜, 같은 날이면 나중에 넣은 것 먼저).
 export function notesNewestFirst(notes) {
   return notes.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || 0) - (a.id || 0));
@@ -17,7 +27,7 @@ function entryHtml(it) {
   const thumb = youtubeThumb(it.listen_url);
   return `
     <article class="nb-entry" data-id="${escapeAttr(String(it.id))}">
-      <time class="nb-date" datetime="${escapeAttr(it.date || '')}">${escapeHtml(noteDate(it.date))}</time>
+      <time class="nb-date" datetime="${escapeAttr(it.created_at || it.date || '')}">${escapeHtml(noteWhen(it))}</time>
       ${it.memo ? `<p class="nb-text">${escapeHtml(it.memo)}</p>` : ''}
       ${it.photo_url ? `<img class="nb-photo" src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">` : ''}
       ${it.listen_url ? `<button type="button" class="nb-video" data-act="listen" aria-label="영상 보기">${thumb

@@ -184,6 +184,21 @@ export function saveRecord(record, editingId) {
   });
 }
 
+// ?!(기록)의 종류를 바꾸거나(TODO·TO BUY·WISH·Daily log — "todo"·"buy"·"wish"·"log") 체크함(지우지 않고 표시만).
+// 방 화면 네 모서리 게시판(list/noteBoards.js)이 씀. 성공하면 바뀐 기록.
+function putNote(id, what, body) {
+  return fetch(API_BASE + '/api/rooms/' + roomCode + '/records/' + id + '/' + what, {
+    method: 'PUT',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+    body: JSON.stringify(body),
+  }).then((res) => {
+    if (!res.ok) throw new Error(`note ${what} failed`);
+    return res.json();
+  });
+}
+export const setNoteKind = (id, kind) => putNote(id, 'kind', { kind });
+export const setNoteDone = (id, done) => putNote(id, 'done', { done });
+
 // 카드 하나에 공감(like=true) 또는 취소. 성공하면 { count, liked }. 구글 로그인이 필요하면(401·403)
 // err.code = 'login', 그 밖의 실패는 그냥 실패.
 export function likeRecord(id, like) {

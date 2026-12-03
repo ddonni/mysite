@@ -2,7 +2,7 @@
 // welcome.js(처음 온 사람 안내)를 만들어서 서로 연결하고, 첫 목록을 불러옴.
 // (예전엔 첫 화면이 3D 방이었고 이 화면은 library.html "기록 보관소"였음 — library.html은
 // 이제 쿼리를 들고 여기로 넘어오기만 함.)
-import { fetchRecords, deleteRecord, setFeatured, setRoom, setActor, likeRecord, WORK_CATS } from './records.js';
+import { fetchRecords, deleteRecord, setFeatured, setRoom, setActor, likeRecord, setNoteKind, setNoteDone, WORK_CATS } from './records.js';
 import { createList } from './list.js';
 import { createModal } from './modal.js';
 import { saveNote } from './quickNote.js';
@@ -127,6 +127,11 @@ initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
     initialView: mode === 'room' ? 'room' : 'cards',
     onEdit: (item) => modal.openEdit(item),
     onSaveNote: (item, parts) => saveNote(parts, item && item.id).then(reload),
+    // 옷장 문 ?! 게시판(TODO · TO BUY · WISH · Daily log)의 큰 목록 — 종류 바꾸기·체크·그 종류로 바로 추가.
+    onNoteKind: (item, kind) => setNoteKind(item.id, kind).then(reload).catch(() => alert('저장에 실패했어요. 잠시 후 다시 시도해주세요.')),
+    onNoteDone: (item, done) => setNoteDone(item.id, done).then(reload).catch(() => alert('저장에 실패했어요. 잠시 후 다시 시도해주세요.')),
+    // parts = 입력 칸(quickNote.js의 mountNoteEditor)의 글·사진·유튜브 링크 — 사진은 거기서 이미 올라가 있음.
+    onNoteAdd: (kind, parts) => saveNote(parts, null, kind).then(reload),
     onDelete: (id) => deleteRecord(id).then(reload).catch(() => alert('삭제에 실패했어요. 잠시 후 다시 시도해주세요.')),
     onFeature: (item) => setFeatured(item.id, !item.featured).then(reload).catch((err) => {
       const label = featureLabel(item.cat);
