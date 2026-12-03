@@ -26,3 +26,7 @@ export const GOOGLE_CLIENT_ID = '227700659322-u4dcqs0hi59a1lpamaose4ks07su3a88.a
 // ?room=코드로 열 뿐이라 쓰기는 서버가 막음). 빈 문자열이면 링크를 안 띄움.
 // 방 주인 본인과, 이미 그 방을 보는 중엔 안 보임.
 export const DEVELOPER_ROOM_CODE = 'TTHB8N';
+
+// 아이폰 "?! 말하기" 단축어의 iCloud 공유 링크(js/shared/voiceShortcut.js — ☰ 서랍의 "단축어 받기").
+// 단축어 앱에서 공유 → iCloud 링크 복사로 얻음. 빈 문자열이면 링크를 안 띄우고 코드·토큰 복사만 보임.
+export const SHORTCUT_URL = 'https://www.icloud.com/shortcuts/ebc1fa694c9c4ef99033e6a7f9b69b31';
