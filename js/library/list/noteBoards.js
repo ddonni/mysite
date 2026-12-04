@@ -3,7 +3,7 @@
 // 칸을 누르면 큰 목록 창(createBoardDialog). TODO·TO BUY·WISH는 체크(했음·샀음·이룸 — 지우지 않고 표시만, 큰 목록에서).
 // 종류는 서버의 AI가 정하고(백엔드 app/classify.py), 안 정해졌으면(NULL) Daily log. 틀리면 큰 목록에서 바꿈.
 // 주인만 — ?!는 주인한테만 오고, 남의 방 옷장은 그냥 닫힌 문(list.js·roomView.js).
-import { escapeHtml, escapeAttr } from '../../shared/dom.js';
+import { escapeHtml, escapeAttr, trackBackdropPress } from '../../shared/dom.js';
 import { photoSrc } from '../../shared/photoSrc.js';
 import { youtubeThumb } from '../noteText.js';
 import { noteWhen, notesNewestFirst } from './notebook.js';
@@ -112,8 +112,9 @@ export function createBoardDialog(on) {
       </div>`;
     document.body.appendChild(el);
     el.querySelector('.nb-close').addEventListener('click', close);
+    const pressedOut = trackBackdropPress(el);
     el.addEventListener('click', (e) => {
-      if (e.target === el) { close(); return; }
+      if (e.target === el) { if (pressedOut()) close(); return; }
       const tab = e.target.closest('.bd-tab');
       if (tab) { key = tab.dataset.tab; paint(); return; }
       const row = e.target.closest('.bd-row');

@@ -7,6 +7,7 @@
 //       · 남의 방엔 안 띄움(2026-12-04 사용자 "환영창 걍 없애자" — 처음 온 손님이 개발자의 방부터 보는데
 //         "친구가 읽고…" 창이 가려서). 예전엔 "○○에 놀러 왔어요".
 //       · 기록이 이미 있는 내 방(구글로 되찾은 새 브라우저 등)이면 안 띄움.
+import { trackBackdropPress } from '../shared/dom.js';
 import { DEVELOPER_ROOM_CODE } from '../shared/config.js';
 import { roomLink } from '../shared/room.js';
 
@@ -73,7 +74,8 @@ export function initWelcome(ctx, { onStart }) {
   }
 
   closeBtn.addEventListener('click', () => close());
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  const pressedOut = trackBackdropPress(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOut()) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   body.addEventListener('click', (e) => {
     const cat = e.target.closest('.help-cat');

@@ -11,7 +11,7 @@
 // 부름) — 로딩 화면 위에 먼저 뜨면 설명하는 방이 안 보여서 어색함.
 import { roomContext, roomInfo, roomRecords, pageUrl, lobbyUrl } from './roomContext.js';
 import { DEVELOPER_ROOM_CODE } from '../shared/config.js';
-import { escapeHtml } from '../shared/dom.js';
+import { escapeHtml, trackBackdropPress } from '../shared/dom.js';
 import { roomTitle } from '../shared/room.js';
 
 // 주인·방문자 환영은 따로 기억함 — 내 방 환영을 봤어도 친구 방에 처음 가면 그쪽 환영은 뜸.
@@ -136,7 +136,8 @@ export function initHelpDialog() {
 
   closeBtn.addEventListener('click', close);
   // 카드 바깥(어두운 배경)을 눌러도 닫힘.
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  const pressedOut = trackBackdropPress(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOut()) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   // 환영 카드의 링크(카테고리·예시 방·내 방 만들기)로 떠날 때도 "봤음"으로 적음 —
   // 돌아왔을 때 또 뜨지 않게. 예시 방으로 가면 거기서 방문자 환영도 안 띄움(내 방이

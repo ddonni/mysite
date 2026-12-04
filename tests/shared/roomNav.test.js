@@ -75,7 +75,12 @@ describe('상단 메뉴와 서랍', () => {
     menu.click();
     expect(drawer.classList.contains('open')).toBe(true);
     expect(menu.getAttribute('aria-expanded')).toBe('true');
-    drawer.click(); // 어두운 바깥
+    // 서랍 안에서 누르고(글자 끌기) 바깥에서 떼면 click은 바깥에서 나도 안 닫힘.
+    drawer.querySelector('.nav-drawer-panel').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    drawer.click();
+    expect(drawer.classList.contains('open')).toBe(true);
+    drawer.dispatchEvent(new Event('pointerdown', { bubbles: true })); // 어두운 바깥을 누름
+    drawer.click();
     expect(drawer.classList.contains('open')).toBe(false);
     menu.click();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

@@ -5,6 +5,7 @@
 // 페이지마다 main.js가 따로라서, 각 html이 이 파일을 <script type="module">로
 // 따로 불러옴 — 페이지 본체 스크립트가 실패해도 의견은 보낼 수 있게.
 // 창(dialog)은 처음 누를 때 여기서 만들어 body에 붙임.
+import { trackBackdropPress } from './dom.js';
 import { API_BASE } from './config.js';
 import { getStoredRoom, getViewingRoomCode } from './room.js';
 
@@ -103,7 +104,8 @@ function setup() {
     messageEl.focus();
   });
   // 카드 바깥(어두운 배경)을 눌러도 닫힘. 쓰던 내용은 그대로 남아 있음.
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  const pressedOut = trackBackdropPress(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOut()) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   form.addEventListener('submit', (e) => {

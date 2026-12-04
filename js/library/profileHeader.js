@@ -5,6 +5,7 @@
 //   - 이름·소개: 누르면 입력 칸으로 바뀜. Enter나 바깥을 누르면 저장, Esc는 취소.
 //   - 사진: 누르면 화면 가운데에 크게 — 내 기록이면 연필(파일 고르기)과 휴지통(기본 사진으로).
 //     남의 기록이면 보기만.
+import { trackBackdropPress } from '../shared/dom.js';
 import { API_BASE, DEVELOPER_ROOM_CODE } from '../shared/config.js';
 import { roomTitle } from '../shared/room.js';
 import { avatarInner } from '../shared/avatar.js';
@@ -125,7 +126,8 @@ function makeAvatarDialog({ readOnly, mine, getUrl, onChange }) {
     status.textContent = '올리는 중…';
     uploadAvatar(mine, f).then(changed, failed);
   });
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  const pressedOut = trackBackdropPress(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOut()) close(); });
   dialog.querySelector('.avatar-close').addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   return { open };

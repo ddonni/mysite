@@ -22,3 +22,12 @@ export function escapeAttr(str) {
 export function copyToClipboard(text) {
   return navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject();
 }
+
+// 창 바깥(어두운 배경)을 눌러 닫는 곳에서 씀 — click은 누른 곳과 뗀 곳의 공통 조상에서 나서, 창 안에서 글자를
+// 끌어 선택하다 바깥에서 손을 떼면 배경 click이 나서 창이 닫혔음(2026-12-04 사용자 "기록 수정할 때 드래그를
+// 팝업 바깥까지 땡기면 창이 닫힘"). 돌려주는 함수가 true면 이번 누름이 배경에서 시작됨.
+export function trackBackdropPress(backdropEl) {
+  let down = false;
+  backdropEl.addEventListener('pointerdown', (e) => { down = e.target === backdropEl; });
+  return () => down;
+}

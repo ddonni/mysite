@@ -2,7 +2,7 @@
 // 작품을 한눈에 볼 수 없다"로 추가. 카드 보기(cardsView.js)는 그대로 두고, 위 줄의 보기 전환 버튼으로 고름.
 // 두 보기에서 작품을 누르면 그 작품의 카드가 화면 가운데에 크게(뒷면이 보이게) 떠서 — 감상 보기·수정·삭제·
 // 인생작·공감·듣기를 카드 보기와 똑같이 씀(createCardDialog).
-import { escapeHtml, escapeAttr } from '../../shared/dom.js';
+import { escapeHtml, escapeAttr, trackBackdropPress } from '../../shared/dom.js';
 import { photoSrc } from '../../shared/photoSrc.js';
 import { catLabel, catIconHtml, displayTitle, featureLabel, progressLabel, ratingStars } from './itemFormat.js';
 import { youtubeThumb } from '../noteText.js';
@@ -147,7 +147,8 @@ export function createCardDialog({ onEdit, onDelete, onFeature, onListen, onLike
   prevBtn.addEventListener('click', () => step(-1));
   nextBtn.addEventListener('click', () => step(1));
 
-  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  const pressedOut = trackBackdropPress(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog && pressedOut()) close(); });
   dialog.querySelector('.card-dialog-close').addEventListener('click', close);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();

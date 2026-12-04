@@ -6,7 +6,7 @@
 // 돌아가기), 방 설정(첫 화면에서만 — roomSettings.js), 방 둘러보기, 개발자의 방, 의견 보내기,
 // 방 코드로 방문.
 import { getMyRoom, getViewingRoomCode, roomLink, roomTitle } from './room.js';
-import { copyToClipboard } from './dom.js';
+import { copyToClipboard, trackBackdropPress } from './dom.js';
 import { API_BASE, DEVELOPER_ROOM_CODE } from './config.js';
 import { openFeedback } from './feedback.js';
 import { renderRoomSettings } from './roomSettings.js';
@@ -87,7 +87,8 @@ function wireDrawer(drawer, menuBtn) {
   if (menuBtn) menuBtn.addEventListener('click', () => (isOpen() ? close() : open()));
   drawer.querySelector('.drawer-close').addEventListener('click', close);
   // 어두운 바깥을 눌러도 닫힘.
-  drawer.addEventListener('click', (e) => { if (e.target === drawer) close(); });
+  const pressedOut = trackBackdropPress(drawer);
+  drawer.addEventListener('click', (e) => { if (e.target === drawer && pressedOut()) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   // 서랍 안의 링크·"의견 보내기"를 누르면 서랍은 닫고 그 일을 함.
   drawer.querySelector('.drawer-links').addEventListener('click', (e) => {

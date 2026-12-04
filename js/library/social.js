@@ -6,7 +6,7 @@
 // 글쓰기·좋아요는 구글 계정을 연동한 사람만(서버 app/social_routes.py) — 안 했으면 로그인 안내 창.
 // "누가"는 이 브라우저의 내 방(mine)으로 정함: X-Actor-Code / X-Actor-Token 헤더.
 import { API_BASE } from '../shared/config.js';
-import { escapeHtml } from '../shared/dom.js';
+import { escapeHtml, trackBackdropPress } from '../shared/dom.js';
 import { avatarInner } from '../shared/avatar.js';
 import { roomLink, roomTitle } from '../shared/room.js';
 import { initGoogleAuth } from '../shared/googleAuth.js';
@@ -97,7 +97,8 @@ export function initSocial({ mine, viewingCode, readOnly }) {
   }
   const closeLogin = () => { loginDialog.hidden = true; };
   loginDialog.querySelector('.login-close').addEventListener('click', closeLogin);
-  loginDialog.addEventListener('click', (e) => { if (e.target === loginDialog) closeLogin(); });
+  const pressedOut = trackBackdropPress(loginDialog);
+  loginDialog.addEventListener('click', (e) => { if (e.target === loginDialog && pressedOut()) closeLogin(); });
 
   // ---- 좋아요 ----
   let likes = { count: 0, liked: false };
