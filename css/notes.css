@@ -67,6 +67,11 @@ body.cards .cat-icon[data-cat="note"]{ background:#FFFFFF; }
   border:1px solid rgba(23,24,28,0.18); border-radius:0; background:#FFFFFF; color:var(--paper);
 }
 .note-input:focus{ outline:2px solid var(--paper); outline-offset:-1px; }
+/* 한 칸 입력(js/library/lineBox.js) — 아이폰 메모처럼 첫 줄은 크고 굵은 제목, 둘째 줄부터 본문 */
+.note-input{ overflow-y:auto; max-height:50vh; white-space:pre-wrap; overflow-wrap:anywhere; cursor:text; }
+.note-input > div:first-child{ font-size:1.3em; font-weight:800; line-height:1.4; margin-bottom:2px; }
+.note-input.is-empty::before{ content:attr(data-placeholder); position:absolute; color:var(--paper-dim); pointer-events:none; font-size:15px; font-weight:400; }
+.note-input.is-empty{ position:relative; }
 .note-photo{ position:relative; align-self:flex-start; }
 .note-photo img{ display:block; max-width:220px; max-height:160px; object-fit:cover; border:1px solid rgba(23,24,28,0.12); }
 .note-photo-x{
@@ -123,3 +128,8 @@ body.cards .cover.note-photo-cover img{ position:absolute; inset:0; width:100%; 
 
 /* "+ ?!"에 사진·글을 끌어 올렸을 때 — 여기 놓으면 된다는 표시 */
 .add-card button.drop-ready{ background:rgba(23,24,28,0.08); color:var(--paper); box-shadow:inset 0 0 0 2px var(--paper); }
+
+/* 기록 제목(입력 칸 첫 줄 또는 AI가 뽑은 핵심 — 2026-12-04) — 카드 앞면·뒷면·공책에서 글 위에 굵게 */
+.note-paper .np-title{ display:block; font-weight:800; font-size:1.15em; margin-bottom:4px; }
+.note-q .note-q-title{ display:block; font-weight:800; font-size:1.1em; margin-bottom:6px; }
+.nb-title{ margin:0 0 2px; font-size:16px; font-weight:800; }

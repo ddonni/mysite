@@ -157,6 +157,7 @@ function noteCoverHtml(it, badge) {
   const text = (it.memo || '').replace(/\n\s*\n+/g, '\n').slice(0, 220);
   return `
     <div class="cover note-paper">
+      ${it.title && it.title !== it.memo ? `<strong class="np-title">${escapeHtml(it.title)}</strong>` : ''}
       <span class="np-text">${escapeHtml(text)}</span>
       ${it.listen_url ? '<span class="np-link">▶ 유튜브 재생목록</span>' : ''}
     </div>`;

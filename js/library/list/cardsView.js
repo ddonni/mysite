@@ -91,8 +91,10 @@ const EXPAND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h
 // 뒷면 가운데 글 — 작품은 따옴표 친 감상, ?!는 쓴 글 그대로(따옴표 없이).
 function backTextHtml(it) {
   if (it.cat === 'note') {
+    // 제목(입력 칸 첫 줄 또는 AI가 뽑은 핵심)이 있으면 글 위에 굵게.
+    const title = it.title && it.title !== it.memo ? `<strong class="note-q-title">${escapeHtml(it.title)}</strong>` : '';
     return it.memo
-      ? `<div class="q note-q">${escapeHtml(it.memo)}</div>`
+      ? `<div class="q note-q">${title}${escapeHtml(it.memo)}</div>`
       : `<div class="q note-q empty-memo">${it.listen_url ? '유튜브 링크만 남겼어요.' : '사진만 남겼어요.'}</div>`;
   }
   return `<div class="q${it.memo ? '' : ' empty-memo'}">${it.memo ? `“${escapeHtml(it.memo)}”` : '아직 감상을 적지 않았어요.'}</div>`;

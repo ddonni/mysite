@@ -97,9 +97,9 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     const slot = grid.querySelector('.add-slot.drafting');
     const save = slot.querySelector('[data-ed="save"]');
     expect(save.disabled).toBe(true);
-    typeIn(slot.querySelector('textarea'), `이거 봐\n${YT}`);
+    typeIn(slot.querySelector('.note-input'), `이거 봐\n${YT}`);
     save.click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { memo: '이거 봐', listen_url: YT, photo_url: null });
+    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '이거 봐', listen_url: YT, photo_url: null });
   });
 
   it('입력 칸에 그림을 붙여 넣으면 사진으로 올리고, 사진만 있어도 저장', async () => {
@@ -109,12 +109,12 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     const file = new File(['x'], 'a.png', { type: 'image/png' });
     const e = new Event('paste', { bubbles: true, cancelable: true });
     e.clipboardData = { files: [file] };
-    slot.querySelector('textarea').dispatchEvent(e);
+    slot.querySelector('.note-input').dispatchEvent(e);
     expect(e.defaultPrevented).toBe(true);
     await vi.waitFor(() => expect(slot.querySelector('[data-ed="save"]').disabled).toBe(false));
     expect(slot.querySelector('.note-photo').hidden).toBe(false);
     slot.querySelector('[data-ed="save"]').click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
+    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
   });
 
   it('"+ ?!"에 사진을 끌어다 놓으면 입력 칸이 열리면서 사진이 붙음, 글을 놓으면 칸에 들어감', async () => {
@@ -130,11 +130,11 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     await vi.waitFor(() => expect(slot.querySelector('[data-ed="save"]').disabled).toBe(false));
     expect(uploadPhoto).toHaveBeenCalledTimes(1);
     slot.querySelector('[data-ed="save"]').click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
+    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
 
     const again = mountList([book]).grid;
     drop(again.querySelector('[data-add="note"]'), { files: [], getData: (t) => (t === 'text/plain' ? YT : '') });
-    expect(again.querySelector('.drafting textarea').value).toBe(YT);
+    expect(again.querySelector('.drafting .note-input').value).toBe(YT);
   });
 
   it('사진을 빼면(×) 다시 저장할 게 없음', async () => {
@@ -152,7 +152,7 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
   it('입력 칸에서 Esc면 다시 "+" 칸', () => {
     const { grid } = mountList([book]);
     grid.querySelector('[data-add="note"]').click();
-    grid.querySelector('.drafting textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    grid.querySelector('.drafting .note-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(grid.querySelector('.drafting')).toBeNull();
     expect(grid.querySelector('[data-add="note"]')).not.toBeNull();
   });
@@ -166,13 +166,13 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     slot.querySelector('[data-act="edit"]').click();
     expect(slot.classList.contains('drafting')).toBe(true);
     expect(slot.querySelector('.card').hidden).toBe(true);
-    const input = slot.querySelector('.note-draft textarea');
+    const input = slot.querySelector('.note-draft .note-input');
     expect(input.value).toBe(`${note.memo}\n${YT}`);
     expect(slot.querySelector('.note-photo').hidden).toBe(false);
     typeIn(input, '고친 글');
     slot.querySelector('[data-ed="save"]').click();
     expect(onSaveNote).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }),
-      { memo: '고친 글', listen_url: null, photo_url: 'https://bucket/records/old.jpg' });
+      { title: '', memo: '고친 글', listen_url: null, photo_url: 'https://bucket/records/old.jpg' });
   });
 
   it('고치다 취소하면 카드 그대로', () => {

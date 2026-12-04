@@ -631,7 +631,7 @@ describe('?! 탭', () => {
     const view = document.querySelector('.modal-note');
     expect(view.hidden).toBe(false);
     expect(document.getElementById('searchView').hidden).toBe(true);
-    const input = view.querySelector('textarea');
+    const input = view.querySelector('.note-input');
     input.value = '오이 싫음';
     input.dispatchEvent(new Event('input'));
     view.querySelector('[data-ed="save"]').click();

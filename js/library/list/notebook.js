@@ -28,6 +28,7 @@ function entryHtml(it) {
   return `
     <article class="nb-entry" data-id="${escapeAttr(String(it.id))}">
       <time class="nb-date" datetime="${escapeAttr(it.created_at || it.date || '')}">${escapeHtml(noteWhen(it))}</time>
+      ${it.title && it.title !== it.memo ? `<p class="nb-title">${escapeHtml(it.title)}</p>` : ''}
       ${it.memo ? `<p class="nb-text">${escapeHtml(it.memo)}</p>` : ''}
       ${it.photo_url ? `<img class="nb-photo" src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">` : ''}
       ${it.listen_url ? `<button type="button" class="nb-video" data-act="listen" aria-label="영상 보기">${thumb

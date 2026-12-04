@@ -68,7 +68,9 @@ export function createBoardDialog(on) {
       <li class="bd-row${it.done ? ' done' : ''}" data-id="${escapeAttr(String(it.id))}">
         ${board.check ? `<button type="button" class="rv-check" data-done aria-pressed="${!!it.done}" aria-label="${it.done ? '체크 풀기' : '체크'}">${it.done ? '✓' : ''}</button>` : ''}
         <div class="bd-body">
-          ${it.memo ? `<p class="bd-text">${escapeHtml(it.memo)}</p>` : ''}
+          ${it.title ? `<p class="bd-text">${escapeHtml(it.title)}</p>` : ''}
+          ${/* AI가 핵심만 제목으로 뽑았으면 원래 문장은 그 아래 작게(세부 — 용량·조건 등이 남게) */ ''}
+          ${it.memo && it.memo !== it.title ? `<p class="${it.title ? 'bd-memo' : 'bd-text'}">${escapeHtml(it.memo)}</p>` : ''}
           ${it.photo_url ? `<img class="bd-photo" src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">` : ''}
           ${it.listen_url ? `<button type="button" class="nb-video" data-listen aria-label="영상 보기">${thumb ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="nb-play">▶</span></button>` : ''}
           <time class="bd-date">${escapeHtml(noteWhen(it))}</time>

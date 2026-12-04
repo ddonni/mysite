@@ -184,6 +184,8 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 .bd-body{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
 .bd-text{ margin:0; font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
 .bd-row.done .bd-text{ text-decoration:line-through; color:var(--paper-dim); }
+/* AI가 핵심만 제목으로 뽑은 기록의 원래 문장(noteBoards.js) */
+.bd-memo{ margin:2px 0 0; font-size:12.5px; line-height:1.5; color:var(--paper-dim); white-space:pre-wrap; overflow-wrap:anywhere; }
 .bd-photo{ max-width:180px; max-height:180px; object-fit:cover; }
 .bd-date{ font-size:11px; color:var(--paper-dim); font-variant-numeric:tabular-nums; }
 .bd-kind{ flex:none; font:inherit; font-size:11.5px; padding:3px 4px; border:1px solid var(--line); border-radius:0; background:#FFFFFF; color:var(--paper-dim); }

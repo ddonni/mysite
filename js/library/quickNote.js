@@ -4,14 +4,16 @@
 // 입력 칸 하나에 글·유튜브 링크를 쓰거나 붙여 넣고, 사진은 붙여넣기·끌어다 놓기·"사진" 버튼으로 한 장.
 // (페이지 아무 데서나 붙여넣기는 만들었다가 뺐음 — 사용자가 원한 건 입력 칸에 붙여넣기였음.)
 import { saveRecord, uploadPhoto } from './records.js';
-import { NOTE_MAX, joinNote, notePartsFrom } from './noteText.js';
+import { joinNote, notePartsFrom } from './noteText.js';
+import { makeLineBox } from './lineBox.js';
 import { shrinkImage } from './modal/shrinkImage.js';
 import { photoSrc } from '../shared/photoSrc.js';
 
-// parts = notePartsFrom(...)의 { memo, listen_url, photo_url }. id를 주면 그 ?!를 고침.
-// kind: 모서리 게시판의 "+"로 쓸 때 그 종류(todo·buy·wish·log) — 안 주면 서버의 AI가 정함(새 기록일 때).
+// parts = notePartsFrom(...)의 { title, memo, listen_url, photo_url } — title은 입력 칸 첫 줄(두 줄 이상일 때).
+// id를 주면 그 ?!를 고침. 사이트에서 쓴 기록엔 AI가 안 끼어듦(AI는 아이폰 단축어로 들어온 것만 — 백엔드 main.py).
+// kind: 옷장 문 게시판의 "+"로 쓸 때 그 종류(todo·buy·wish·log) — 안 주면 Daily log.
 export function saveNote(parts, id, kind) {
-  const body = { cat: 'note', title: '', memo: parts.memo, listen_url: parts.listen_url, photo_url: parts.photo_url };
+  const body = { cat: 'note', title: parts.title || '', memo: parts.memo, listen_url: parts.listen_url, photo_url: parts.photo_url };
   if (kind) body.kind = kind;
   return saveRecord(body, id);
 }
@@ -24,8 +26,7 @@ const imageIn = (files) => [...(files || [])].find((f) => f && f.type && f.type.
 export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = '', file = null, text = '' }) {
   root.innerHTML = `
     <div class="note-editor">
-      <textarea class="note-input" maxlength="${NOTE_MAX}" rows="4" aria-label="기록 내용"
-        placeholder="아무거나 적거나 붙여 넣어요. 사진·유튜브 링크도 돼요."></textarea>
+      <div class="note-input" aria-label="기록 내용"></div>
       <div class="note-photo" hidden>
         <img alt="">
         <button type="button" class="note-photo-x" aria-label="사진 빼기" title="사진 빼기">×</button>
@@ -37,7 +38,10 @@ export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = ''
         <button type="button" class="back-btn" data-ed="save" disabled>저장</button>
       </div>
     </div>`;
-  const input = root.querySelector('textarea');
+  // 한 칸 입력(아이폰 메모처럼 첫 줄 = 크게 보이는 제목, lineBox.js) — textarea처럼 input.value로 읽고 씀.
+  const input = makeLineBox(root.querySelector('.note-input'), {
+    placeholder: '아무거나 적거나 붙여 넣어요. 첫 줄은 제목이 돼요. 사진·유튜브 링크도 돼요.',
+  });
   const photoBox = root.querySelector('.note-photo');
   const photoImg = photoBox.querySelector('img');
   const hintEl = root.querySelector('.note-editor-hint');
@@ -79,9 +83,12 @@ export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = ''
     if (!parts || saveBtn.disabled) return;
     saving = true;
     paint();
-    Promise.resolve(onSave(parts)).catch(() => {
+    Promise.resolve(onSave(parts)).catch((err) => {
       saving = false;
-      hintEl.textContent = '저장에 실패했어요. 잠시 후 다시 해 보세요.';
+      // 로그인이 풀렸으면(records.js가 로그인 안내 창을 띄움) 쓴 글은 그대로 두고 안내만.
+      hintEl.textContent = err && err.code === 'login'
+        ? '로그인한 뒤 다시 저장해 주세요.'
+        : '저장에 실패했어요. 잠시 후 다시 해 보세요.';
       paint();
     });
   }
@@ -114,8 +121,7 @@ export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = ''
   saveBtn.addEventListener('click', save);
   root.querySelector('[data-ed="cancel"]').addEventListener('click', onCancel);
   paint();
-  input.focus();
-  input.setSelectionRange(input.value.length, input.value.length);
+  input.focusEnd();
   if (file) attach(file);
 }
 

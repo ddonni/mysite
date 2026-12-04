@@ -40,6 +40,8 @@ describe('joinNote · noteTitle · youtubeThumb', () => {
 
   it('이름은 첫 줄(빈 줄 건너뜀, 길면 줄임), 링크만이면 "유튜브 영상"', () => {
     expect(noteTitle({ memo: '\n  첫 줄\n둘째 줄' })).toBe('첫 줄');
+    // AI가 뽑은 핵심(제목)이 있으면 그게 이름
+    expect(noteTitle({ title: '향수', memo: '향수를 사고 싶어' })).toBe('향수');
     expect(noteTitle({ memo: 'ㄱ'.repeat(50) })).toBe('ㄱ'.repeat(39) + '…');
     expect(noteTitle({ memo: null, listen_url: YT })).toBe('유튜브 영상');
   });
