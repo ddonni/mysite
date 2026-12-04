@@ -105,7 +105,7 @@ function renderRoomBox(el, { mine, viewingCode, readOnly, currentPage }) {
   const viewingDev = !!DEVELOPER_ROOM_CODE && viewingCode === DEVELOPER_ROOM_CODE.toUpperCase();
   // 손님(내 기록 없음 — 로그인 전): 내 기록으로 돌아갈 곳 대신 첫 화면의 로그인으로.
   const homeLink = mine.guest
-    ? '<a class="room-home" href="./">구글로 로그인하고 내 기록 만들기</a>'
+    ? '<a class="room-home" href="./?start=1">구글로 로그인하고 내 기록 만들기</a>'
     : `<a class="room-home" href="${roomLink(currentPage, mine.code, mine.code)}">${CHEVRON_LEFT}내 기록으로 돌아가기</a>`;
   if (readOnly && !viewingCode) { el.innerHTML = homeLink; return; } // 손님이 첫 화면(아무 기록도 안 보는 중)
   if (readOnly) {
@@ -197,7 +197,8 @@ export function initRoomNav({ navEl, currentPage, settings = false }) {
     const viewingCode = getViewingRoomCode(mine.code);
     // 손님(내 기록 없음)은 어디서든 읽기 전용 — 기록을 쓰려면 구글 로그인(room.js의 GUEST).
     const readOnly = !!mine.guest || viewingCode !== mine.code;
-    // 손님이 남의 기록도 안 보는 채로 "내 기록이 있어야 하는 페이지"(3D 도서관·티어리스트·캔버스)에 오면 첫 화면(로그인)으로.
+    // 손님이 남의 기록도 안 보는 채로 "내 기록이 있어야 하는 페이지"(3D 도서관·티어리스트·캔버스)에 오면 첫 화면으로
+    // (첫 화면이 다시 개발자의 방으로 보냄 — library/main.js).
     if (mine.guest && !viewingCode && !GUEST_PAGES.includes(currentPage)) {
       window.location.replace('./');
       return new Promise(() => {});

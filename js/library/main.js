@@ -48,7 +48,7 @@ function reload() {
 // 방 코드가 서버에 없으면(404) 알려줌 — 남의 방이면 내 방으로 돌려보내고, 내 방이면
 // (로컬/운영 서버를 오가며 테스트했거나 방이 실제로 사라진 경우) 낡은 방 정보를 지우고
 // 새로고침해서 로그인 화면(손님)으로 보냄. 있으면 true.
-function checkRoomExists({ viewingCode, readOnly }) {
+function checkRoomExists({ viewingCode, readOnly, guest }) {
   return fetch(`${API_BASE}/api/rooms/${encodeURIComponent(viewingCode)}`)
     .then((res) => {
       if (res.status !== 404) return true;
@@ -58,7 +58,8 @@ function checkRoomExists({ viewingCode, readOnly }) {
         window.location.reload();
       } else {
         alert(`기록 ${viewingCode}을(를) 찾을 수 없어요. 내 기록으로 돌아갈게요.`);
-        window.location.replace('./');
+        // 손님은 ./가 다시 개발자의 방으로 보내니(그 방이 없어진 경우 끝없이 돌지 않게) 로그인 안내로.
+        window.location.replace(guest ? GUEST_START : './');
       }
       return false;
     }, () => true); // 연결 실패는 여기서 판단하지 않음(reload가 안내함)
@@ -69,8 +70,8 @@ function checkRoomExists({ viewingCode, readOnly }) {
 function showMyRoomCta(mine) {
   const cta = document.getElementById('myRoomCta');
   if (!cta) return;
-  cta.href = './';
-  // 손님(로그인 전) — 첫 화면의 로그인 안내로.
+  // 손님(로그인 전) — 로그인 안내 화면(./?start=1)으로. 그냥 ./는 개발자의 방을 보여 줌(아래 GUEST_START).
+  cta.href = mine.guest ? GUEST_START : './';
   cta.textContent = myRoomLabel(mine.guest ? true : null);
   cta.hidden = false;
   if (mine.guest) return;
@@ -78,6 +79,9 @@ function showMyRoomCta(mine) {
     .then((res) => (res.ok ? res.json() : null), () => null)
     .then((records) => { if (Array.isArray(records)) cta.textContent = myRoomLabel(records.length === 0); });
 }
+
+// 손님의 로그인 안내 화면 주소 — roomNav.js의 서랍 링크도 같은 주소.
+export const GUEST_START = './?start=1';
 
 let list; // readOnly를 알아야 목록을 그릴 수 있어서, 방을 안 뒤에 만듦
 let currentItems = []; // 마지막으로 받은 기록 — 새 기록 창 검색 결과에 "기록함"을 표시하려고
@@ -98,7 +102,14 @@ function showGuestLanding(mine) {
 
 initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
   const { mine, viewingCode, readOnly } = ctx;
-  if (ctx.guest && !viewingCode) { showGuestLanding(mine); return; }
+  // 손님이 첫 화면에 그냥 오면 로그인 안내 대신 개발자의 방부터(2026-12-04 사용자 — 포트폴리오를 보러 온 인사 담당자가
+  // 처음부터 구글 로그인 화면을 보는 게 별로). 로그인 안내는 "나도 내 기록 만들기"(./?start=1)를 눌렀을 때만.
+  if (ctx.guest && !viewingCode) {
+    const wantsStart = new URLSearchParams(location.search).get('start') === '1';
+    if (!wantsStart && DEVELOPER_ROOM_CODE) { window.location.replace(roomLink('./', DEVELOPER_ROOM_CODE.toUpperCase(), null)); return; }
+    showGuestLanding(mine);
+    return;
+  }
   setRoom(viewingCode, readOnly ? null : mine.token);
   setActor(mine);
   document.body.classList.toggle('read-only', readOnly);

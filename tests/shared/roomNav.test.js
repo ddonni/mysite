@@ -153,6 +153,6 @@ describe('손님(로그인 전 — 이 브라우저에 내 기록 없음)', () =
     expect(ctx.readOnly).toBe(true);
     expect(ctx.viewingCode).toBe('FRND99');
     expect(document.querySelector('a[data-page="./"]').getAttribute('href')).toBe('./?room=FRND99');
-    expect(document.querySelector('.nav-drawer .room-home').getAttribute('href')).toBe('./');
+    expect(document.querySelector('.nav-drawer .room-home').getAttribute('href')).toBe('./?start=1');
   });
 });
