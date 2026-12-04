@@ -349,7 +349,8 @@ export function createModal({ onSaved, getItems = () => [] }) {
         setOpen(false);
       }
     } catch (err) {
-      alert('저장에 실패했어요. 잠시 후 다시 시도해주세요.');
+      // 로그인이 풀렸으면 records.js가 이미 로그인 안내 창을 띄움.
+      if (!(err && err.code === 'login')) alert('저장에 실패했어요. 잠시 후 다시 시도해주세요.');
       console.error(err);
     } finally {
       saveBtn.disabled = false;

@@ -120,13 +120,30 @@ export function fetchMusicListen(albumId, song) {
     .then((data) => data.listen || null, () => null);
 }
 
+// 쓰기가 403("not room owner")이면 이 브라우저가 가진 토큰이 더는 그 방 것이 아님 — 다른 기기에서 구글 계정을
+// 연결하면 서버가 토큰을 새로 정해서(백엔드 crud.linked_token) 예전 브라우저는 주인 화면 그대로인데 저장만 막힘.
+// 그때 "저장에 실패했어요" 대신 다시 로그인하라고 안내(2026-12-04 사용자 "로그인하라고 안 하네").
+// main.js가 setOnOwnerLost로 로그인 안내 창을 걸어 둠. 던지는 에러는 code 'login' — 부른 쪽은 따로 실패 안내를 안 띄움.
+let onOwnerLost = null;
+export function setOnOwnerLost(fn) { onOwnerLost = fn; }
+function writeError(res, message) {
+  const err = new Error(message);
+  if (res.status === 403) {
+    err.code = 'login';
+    if (onOwnerLost) onOwnerLost();
+  }
+  return err;
+}
+// 실패 안내 — 로그인 안내 창을 이미 띄웠으면(code 'login') 또 띄우지 않음.
+export const failAlert = (message) => (err) => { if (!(err && err.code === 'login')) alert(message); };
+
 // 기록 하나를 삭제.
 export function deleteRecord(id) {
   return fetch(API_BASE + '/api/rooms/' + roomCode + '/records/' + id, {
     method: 'DELETE',
     headers: authHeaders(),
   }).then((res) => {
-    if (!res.ok) throw new Error('delete failed');
+    if (!res.ok) throw writeError(res, 'delete failed');
   });
 }
 
@@ -142,7 +159,7 @@ export function uploadPhoto(file) {
     body: form,
   })
     .then((res) => {
-      if (!res.ok) throw new Error('photo upload failed');
+      if (!res.ok) throw writeError(res, 'photo upload failed');
       return res.json();
     })
     .then((data) => data.url);
@@ -160,6 +177,7 @@ export function setFeatured(id, featured) {
     body: JSON.stringify({ featured }),
   }).then((res) => {
     if (res.ok) return;
+    if (res.status === 403) throw writeError(res, 'feature toggle failed');
     return res.json().catch(() => ({})).then((body) => {
       const err = new Error('feature toggle failed');
       err.code = body && body.detail;
@@ -179,7 +197,7 @@ export function saveRecord(record, editingId) {
     headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
     body: JSON.stringify(record),
   }).then((res) => {
-    if (!res.ok) throw new Error('save failed');
+    if (!res.ok) throw writeError(res, 'save failed');
     return res.json(); // 저장된 기록(id 포함) — 새 기록 창이 "+ 넣기"를 되돌릴 때 씀
   });
 }
@@ -192,7 +210,7 @@ function putNote(id, what, body) {
     headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
     body: JSON.stringify(body),
   }).then((res) => {
-    if (!res.ok) throw new Error(`note ${what} failed`);
+    if (!res.ok) throw writeError(res, `note ${what} failed`);
     return res.json();
   });
 }

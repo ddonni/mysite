@@ -4,7 +4,7 @@
 // 겪은 버그(fetchRecords가 404의 에러 바디를 정상 데이터인 척 넘겨서
 // 화면에 "undefined"가 찍힌 것)의 재발을 막기 위한 회귀 테스트.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteRecord, fetchRecords, saveRecord, setFeatured, setRoom } from '../../js/library/records.js';
+import { deleteRecord, fetchRecords, saveRecord, setFeatured, setOnOwnerLost, setRoom } from '../../js/library/records.js';
 
 function jsonResponse(body, ok = true, status = ok ? 200 : 400) {
   return { ok, status, json: () => Promise.resolve(body) };
@@ -93,3 +93,26 @@ describe('saveRecord', () => {
   });
 });
 
+describe('로그인이 풀린 브라우저(토큰이 그 방 것이 아님 — 403)', () => {
+  it('저장·삭제·인생작이 403이면 code "login"으로 던지고 로그인 안내를 부름', async () => {
+    const lost = vi.fn();
+    setOnOwnerLost(lost);
+    const forbidden = () => jsonResponse({ detail: 'not room owner' }, false, 403);
+    global.fetch.mockResolvedValueOnce(forbidden()).mockResolvedValueOnce(forbidden()).mockResolvedValueOnce(forbidden());
+    await expect(saveRecord({ cat: 'note', title: '', memo: '향수' }, null)).rejects.toMatchObject({ code: 'login' });
+    await expect(deleteRecord(1)).rejects.toMatchObject({ code: 'login' });
+    await expect(setFeatured(1, true)).rejects.toMatchObject({ code: 'login' });
+    expect(lost).toHaveBeenCalledTimes(3);
+    setOnOwnerLost(null);
+  });
+
+  it('그 밖의 실패(422 등)는 로그인 안내 없이 그냥 실패', async () => {
+    const lost = vi.fn();
+    setOnOwnerLost(lost);
+    global.fetch.mockResolvedValueOnce(jsonResponse({ detail: 'invalid' }, false, 422));
+    const err = await saveRecord({ cat: 'book', title: '' }, null).catch((e) => e);
+    expect(err.code).toBeUndefined();
+    expect(lost).not.toHaveBeenCalled();
+    setOnOwnerLost(null);
+  });
+});
