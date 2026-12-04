@@ -4,16 +4,14 @@
 // 환영 카드는 처음 한 번 자동으로 뜨고, 설명을 늘어놓지 않고 할 일 하나만:
 //       · 내 방이 비어 있으면 "첫 기록 남기기" — 카테고리를 누르면 새 기록 창이 바로 열림.
 //         예시 방(개발자의 방) 구경도.
-//       · 남의 방이면 "○○에 놀러 왔어요".
+//       · 남의 방엔 안 띄움(2026-12-04 사용자 "환영창 걍 없애자" — 처음 온 손님이 개발자의 방부터 보는데
+//         "친구가 읽고…" 창이 가려서). 예전엔 "○○에 놀러 왔어요".
 //       · 기록이 이미 있는 내 방(구글로 되찾은 새 브라우저 등)이면 안 띄움.
-import { DEVELOPER_ROOM_CODE, API_BASE } from '../shared/config.js';
-import { escapeHtml } from '../shared/dom.js';
-import { roomLink, roomTitle } from '../shared/room.js';
+import { DEVELOPER_ROOM_CODE } from '../shared/config.js';
+import { roomLink } from '../shared/room.js';
 
-// 주인·방문자 환영은 따로 기억함 — 내 방 환영을 봤어도 친구 방에 처음 가면 그쪽 환영은 뜸.
-// (3D 방 시절과 같은 키 — 이미 본 사람에게 다시 띄우지 않게.)
+// 3D 방 시절과 같은 키 — 이미 본 사람에게 다시 띄우지 않게.
 const SEEN_OWNER = 'untitled-canvas.lobby-welcome-owner';
-const SEEN_VISITOR = 'untitled-canvas.lobby-welcome-visitor';
 
 function seen(key) {
   try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
@@ -42,12 +40,6 @@ function ownerWelcome(ctx) {
     <p class="help-step">첫 기록 남기기</p>
     <div class="help-cats">${cats}</div>
     ${example}`;
-}
-
-function visitorWelcome(info) {
-  return `
-    <h2 id="helpTitle">${escapeHtml(roomTitle(info && info.name))}에 놀러 왔어요</h2>
-    <p class="help-lead">친구가 읽고, 보고, 들은 것들이에요. 기록을 누르면 친구의 감상을 볼 수 있어요.</p>`;
 }
 
 // ctx: { mine, viewingCode, readOnly } (initRoomNav 결과).
@@ -88,22 +80,14 @@ export function initWelcome(ctx, { onStart }) {
     if (cat) { close({ restoreFocus: false }); onStart(cat.dataset.cat); return; }
     const link = e.target.closest('a');
     if (!link) return;
-    // 예시 방으로 떠날 때도 "봤음" — 돌아왔을 때 또 뜨지 않게. 거기서 방문자 환영도 안 띄움
-    // (내 방이 있다는 건 이미 앎).
+    // 예시 방으로 떠날 때도 "봤음" — 돌아왔을 때 또 뜨지 않게.
     if (seenKey) markSeen(seenKey);
-    if (link.hasAttribute('data-welcome-example')) markSeen(SEEN_VISITOR);
   });
 
   return {
     showIfFirstVisit(records) {
       if (!dialog.hidden || !Array.isArray(records)) return;
-      if (ctx.readOnly) {
-        if (seen(SEEN_VISITOR)) return;
-        fetch(`${API_BASE}/api/rooms/${encodeURIComponent(ctx.viewingCode)}`)
-          .then((res) => (res.ok ? res.json() : null), () => null)
-          .then((info) => { if (dialog.hidden) open('visitor', visitorWelcome(info), SEEN_VISITOR); });
-        return;
-      }
+      if (ctx.readOnly) return;
       if (!seen(SEEN_OWNER) && records.length === 0) open('owner', ownerWelcome(ctx), SEEN_OWNER);
     },
   };
