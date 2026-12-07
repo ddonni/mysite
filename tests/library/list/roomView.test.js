@@ -43,6 +43,28 @@ describe('내 방', () => {
     expect(lay.right.w).toBeGreaterThan(800);
   });
 
+  it('옷장에 가려지는 자리엔 안 걺 — 벽이 낮으면 옷장 쪽은 비우고, 높으면 옷장 위 줄만', () => {
+    const L = 600;
+    const check = (h, overH, n) => {
+      const leftW = 220;
+      const lay = layoutWalls(n, { leftW, rightW: 560, h, minW: 42, overW: 340, overH });
+      const top = (h - lay.left.h) / 2;
+      expect(lay.left.cells.length).toBe(lay.left.count);
+      lay.left.cells.forEach(({ col, row }) => {
+        const reach = lay.left.inset + (col + 1) * lay.tw + col * lay.gap; // 안쪽 구석에서 사진 바깥쪽까지
+        const bottom = top + (row + 1) * lay.th + row * lay.gap;
+        expect(reach <= leftW + 0.01 || bottom <= overH + 0.01).toBe(true);
+        expect(reach).toBeLessThanOrEqual(560.01);
+      });
+      expect(lay.left.count + lay.right.count).toBe(n);
+      return lay;
+    };
+    for (const n of [1, 2, 5, 20, 45, 300]) { check(L * 0.4, L * 0.04, n); check(L * 1.5, L * 1.1, n); }
+    const over = (lay) => lay.left.cells.some(({ col }) => (col + 1) * lay.tw + col * lay.gap > 220);
+    expect(over(check(L * 0.4, L * 0.04, 60))).toBe(false);
+    expect(over(check(L * 1.5, L * 1.1, 60))).toBe(true);
+  });
+
   it('방 전체가 화면 안에 — 넓은 화면은 세로에 맞춰 줄이고, 세로로 긴 화면은 폭을 채우고 벽을 높임', () => {
     const wide = roomSize(1300, 600);
     expect(wide.viewH).toBeCloseTo(600, 0);

@@ -40,42 +40,63 @@ export function roomSize(W, availH) {
   return { L, H, viewH: floorK * L + SIN * H, cy: 8 + SIN * H + (floorK * L) / 2 };
 }
 
-// 두 벽에 n장을 5:7로 — 두 벽은 높이가 같아서 같은 크기·같은 줄 수로. 다 들어가면 가장 크게(양쪽 벽에 열 수
+// 옷장 자리(바닥 L 기준, 왼쪽 벽에 붙음). 높이는 벽을 넘지 않게.
+const WARDROBE = { y: 0.58, w: 0.15, d: 0.28 };
+const wardrobeHeight = (L, H) => Math.min(H * 0.85, L * 0.36);
+// 왼쪽 벽에서 옷장에 안 가리는 폭(안쪽 구석부터) — 대각선 위에서 보면 옷장이 제 두께만큼 안쪽 벽까지 더 가림.
+export const clearLeftWidth = (L) => (WARDROBE.y - WARDROBE.w) * L;
+
+// 두 벽에 n장을 5:7로 — 두 벽은 높이가 같아서 같은 크기·같은 줄 수로. 다 들어가면 가장 크게(양쪽 벽에 걸 수 있는 수의
 // 비율대로 나눠서, 작품이 적어도 두 벽 다 보이게). 사진이 minW보다 작아져야 다 들어가면 minW로 두고 왼쪽 벽은 꽉,
 // 나머지는 오른쪽 벽에 이어서 옆으로 스크롤(scroll). 위에서 아래로 채우고 다음 열로.
-// leftW·rightW = 사진을 걸 수 있는 폭(왼쪽 벽은 옷장 앞을 뺀 부분).
-export function layoutWalls(n, { leftW, rightW, h, minW = 8 }) {
+// leftW·rightW = 위아래 다 쓸 수 있는 폭. 왼쪽 벽의 옷장 쪽(overW)은 옷장 위로 남는 높이(overH, 벽 꼭대기부터) 안에
+// 들어가는 줄만 씀 — 옷장에 가려지는 작품이 없게(2026-12-07 사용자 요청). 넓은 화면은 벽이 낮아 옷장 쪽이 비고, 폰은 옷장 위를 씀.
+// left.cells = 작품마다 { col, row } — col은 안쪽 구석에서 센 열. 자리가 남으면 옷장 쪽 열부터 빔.
+export function layoutWalls(n, { leftW, rightW, h, minW = 8, overW = 0, overH = 0 }) {
   const pad = h * 0.06;
   const usableH = h - 2 * pad;
   const span = (count, size, gap) => (count > 0 ? count * size + (count - 1) * gap : 0);
-  const make = (tw, rows, colsL, colsR, scroll) => {
+  const fit = (room, size, gap) => Math.max(0, Math.floor((room + gap) / (size + gap)));
+  // 사진 폭이 tw일 때 걸 수 있는 자리
+  const plan = (tw) => {
     const gap = Math.max(2, tw * 0.1);
     const th = tw * COVER;
-    const capL = rows * colsL;
-    let leftCount = scroll ? capL : Math.min(capL, Math.round((n * colsL) / (colsL + colsR)));
-    if (!scroll && n - leftCount > rows * colsR) leftCount = n - rows * colsR;
-    const rightCount = n - leftCount;
-    const wall = (count) => {
-      const used = Math.min(rows, count); // 작품이 줄 수보다 적으면 그만큼만
-      const cols = count ? Math.ceil(count / rows) : 0;
-      return { count, rows: used, cols, w: span(cols, tw, gap), h: span(used, th, gap) };
-    };
-    return { tw, th, gap, pad, rows, scroll, left: wall(leftCount), right: wall(rightCount) };
+    const rows = fit(usableH, th, gap);
+    const colsL = fit(leftW, tw, gap);
+    const overRows = Math.min(rows, fit(overH - (h - span(rows, th, gap)) / 2, th, gap));
+    const overCols = overRows ? Math.max(0, fit(leftW + overW, tw, gap) - colsL) : 0;
+    return { tw, th, gap, rows, colsL, overRows, overCols, colsR: fit(rightW, tw, gap), capL: rows * colsL + overRows * overCols };
   };
-  if (n <= 0) return make(minW, 1, 0, 1, false);
+  const make = (q, scroll) => {
+    const { tw, th, gap, rows, colsL, overRows, overCols, colsR, capL } = q;
+    const capR = rows * colsR;
+    let leftCount = scroll ? capL : Math.min(capL, Math.round((n * capL) / (capL + capR)));
+    if (!scroll && n - leftCount > capR) leftCount = n - capR;
+    const rightCount = n - leftCount;
+    const cells = [];
+    for (let col = 0; col < colsL + overCols; col += 1) {
+      for (let row = 0; row < (col < colsL ? rows : overRows) && cells.length < leftCount; row += 1) cells.push({ col, row });
+    }
+    cells.sort((a, b) => b.col - a.col || a.row - b.row); // 보는 순서(왼쪽 열부터)
+    const wall = (count, cols, used) => ({ count, rows: used, cols, w: span(cols, tw, gap), h: span(used, th, gap) });
+    const left = wall(leftCount, Math.max(0, ...cells.map((x) => x.col + 1)), Math.max(0, ...cells.map((x) => x.row + 1)));
+    // 작품이 줄 수보다 적으면 그만큼만. 옷장 위까지 쓰면 안쪽 구석에 붙이고, 아니면 안 가리는 폭 가운데에.
+    const right = wall(rightCount, Math.ceil(rightCount / rows), Math.min(rows, rightCount));
+    return {
+      tw, th, gap, pad, rows, scroll, right,
+      left: { ...left, cells, inset: left.cols > colsL ? 0 : (leftW - left.w) / 2 },
+    };
+  };
+  if (n <= 0) return make({ ...plan(minW), rows: 1, colsL: 0, overCols: 0, colsR: 1, capL: 0 }, false);
   for (let tw = Math.floor(Math.min(usableH / COVER, rightW)); tw >= minW; tw -= 1) {
-    const gap = Math.max(2, tw * 0.1);
-    const rows = Math.floor((usableH + gap) / (tw * COVER + gap));
-    const colsL = Math.max(0, Math.floor((leftW + gap) / (tw + gap)));
-    const colsR = Math.floor((rightW + gap) / (tw + gap));
-    if (rows < 1 || colsR < 1) continue;
-    if (rows * (colsL + colsR) >= n) return make(tw, rows, colsL, colsR, false);
+    const q = plan(tw);
+    if (q.rows < 1 || q.colsR < 1) continue;
+    if (q.capL + q.rows * q.colsR >= n) return make(q, false);
   }
-  const gap = Math.max(2, minW * 0.1);
-  const rows = Math.max(1, Math.floor((usableH + gap) / (minW * COVER + gap)));
-  const colsL = Math.max(0, Math.floor((leftW + gap) / (minW + gap)));
-  const colsR = Math.max(1, Math.floor((rightW + gap) / (minW + gap)));
-  return make(minW, rows, colsL, colsR, n - rows * colsL > rows * colsR);
+  const q = plan(minW);
+  if (q.rows < 1) { q.rows = 1; q.capL = q.colsL; q.overCols = 0; }
+  q.colsR = Math.max(1, q.colsR);
+  return make(q, n - q.capL > q.rows * q.colsR);
 }
 
 // 바닥 위의 상자(침대·옷장) — 보이는 면은 윗면·앞(+y)·오른쪽(+x) 셋뿐이라 그것만. x·y는 바닥 위 위치,
@@ -124,10 +145,11 @@ function tileImg(it) {
   return thumb ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : null;
 }
 
-function tileHtml(it) {
+// cell: 격자 안 자리(왼쪽 벽 — 옷장 쪽은 위 줄만 써서 자리를 정해 줌). 없으면 차례대로.
+function tileHtml(it, cell = '') {
   const label = escapeAttr(displayTitle(it));
   const inner = tileImg(it) || `<span class="rv-title">${escapeHtml(displayTitle(it))}</span>`;
-  return `<button type="button" class="rv-work" data-id="${escapeAttr(String(it.id))}" title="${label}" aria-label="${label}">${inner}</button>`;
+  return `<button type="button" class="rv-work"${cell && ` style="${cell}"`} data-id="${escapeAttr(String(it.id))}" title="${label}" aria-label="${label}">${inner}</button>`;
 }
 
 // 방 안 조작(2026-11-27 사용자 요청 "방 안에서 스크롤하면 확대되고, 작품 더 보는 건 잡고 넘기기로"):
@@ -280,7 +302,7 @@ function galleryHtml(cls, items, lay, part, { left, width }) {
             <div class="rv-track" style="width:${part.w}px;height:${part.h}px;
               grid-template-rows:repeat(${part.rows}, ${lay.th}px);grid-auto-columns:${lay.tw}px;gap:${lay.gap}px;
               font-size:${Math.max(4, Math.min(12, lay.tw * 0.13)).toFixed(1)}px">
-              ${items.map(tileHtml).join('')}
+              ${items.map((it, i) => tileHtml(it, part.cells ? `grid-column:${part.cols - part.cells[i].col};grid-row:${part.cells[i].row + 1}` : '')).join('')}
             </div>
           </div>`;
 }
@@ -294,12 +316,17 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
   const W = containerEl.clientWidth || window.innerWidth;
   const top = containerEl.getBoundingClientRect().top + (window.scrollY || 0);
   const { L, H, viewH, cy } = roomSize(W, window.innerHeight - top - 8);
-  // 왼쪽 벽도 끝에서 끝까지(옷장 뒤까지 — 사용자 요청, 옷장에 가려지는 사진도 있음). 벽 안에서 왼쪽 끝 = 앞 모서리.
+  // 왼쪽 벽은 옷장에 가려지는 자리를 빼고(2026-12-07 사용자 요청 — 전엔 옷장 뒤까지 걸어서 가려지는 사진이 있었음).
+  // 벽 안에서 왼쪽 끝 = 앞 모서리, 오른쪽 끝 = 안쪽 구석.
   const pad = H * 0.06;
-  const leftStart = pad;
-  const leftAreaW = L - leftStart - pad;
+  const beside = L * 0.02; // 옷장과 사진 사이
+  const leftW = clearLeftWidth(L) - beside - pad;
+  const wardrobeH = wardrobeHeight(L, H);
   // 사진은 알아볼 수 있는 크기 아래로는 안 줄이고(바닥 크기 기준), 넘치면 오른쪽 벽을 옆으로 스크롤.
-  const lay = layoutWalls(works.length, { leftW: leftAreaW, rightW: L - 2 * pad, h: H, minW: Math.max(28, L * 0.07) });
+  const lay = layoutWalls(works.length, {
+    leftW, rightW: L - 2 * pad, h: H, minW: Math.max(28, L * 0.07),
+    overW: L - 2 * pad - leftW, overH: H - wardrobeH - beside,
+  });
   lay.wallH = H;
   const leftItems = works.slice(0, lay.left.count);
   const rightItems = works.slice(lay.left.count);
@@ -312,7 +339,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
       <div class="rv-room" style="width:${L}px;height:${L}px;left:${(W - L) / 2}px;top:${cy - L / 2}px">
         <div class="rv-floor"></div>
         <div class="rv-wall rv-wall-left" style="width:${L}px;height:${H}px;top:${L - H}px">
-          ${lay.left.count ? galleryHtml('rv-gallery-left', leftItems, lay, lay.left, { left: leftStart + (leftAreaW - lay.left.w) / 2, width: lay.left.w }) : ''}
+          ${lay.left.count ? galleryHtml('rv-gallery-left', leftItems, lay, lay.left, { left: L - pad - lay.left.inset - lay.left.w, width: lay.left.w }) : ''}
         </div>
         <div class="rv-wall rv-wall-back" style="width:${L}px;height:${H}px;top:${-H}px">
           ${lay.right.count ? galleryHtml(`rv-gallery-right${lay.scroll ? ' scroll' : ''}`, rightItems, lay, lay.right, { left: (L - rightViewW) / 2, width: rightViewW }) : ''}
@@ -322,7 +349,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
         ${boxHtml('rv-bed', { x: 0, y: L * 0.06, w: L * 0.42, d: L * 0.28, h: L * 0.045 })}
         ${boxHtml('rv-pillow', { x: L * 0.025, y: L * 0.095, w: L * 0.075, d: L * 0.21, h: L * 0.016, z: L * 0.045 })}
         ${personHtml(L)}
-        ${boxHtml('rv-wardrobe', { x: 0, y: L * 0.58, w: L * 0.15, d: L * 0.28, h: Math.min(H * 0.85, L * 0.36),
+        ${boxHtml('rv-wardrobe', { x: 0, y: L * WARDROBE.y, w: L * WARDROBE.w, d: L * WARDROBE.d, h: wardrobeH,
             side: onBoard ? wardrobeDoorHtml(notes) : '' })}
         ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 ?! 공책(사용자 요청) */ ''}
         ${boxHtml('rv-desk', { x: L * 0.73, y: L * 0.8, w: L * 0.2, d: L * 0.13, h: L * 0.1 })}

@@ -9,6 +9,8 @@
    일이 있어서(크롬 3D 히트 테스트), 바닥·벽·가구는 통과시킴 */
 .rv-room, .rv-room *{ pointer-events:none; }
 .rv-room .rv-gallery, .rv-room .rv-gallery *{ pointer-events:auto; }
+/* 왼쪽 벽 격자는 옷장 뒤 빈 자리까지 걸쳐 있어서 사진만 받음(옷장 문 클릭을 안 가로채게) */
+.rv-room .rv-gallery-left, .rv-room .rv-gallery-left .rv-track{ pointer-events:none; }
 
 /* 벽 — 바닥 변에 아래쪽 모서리를 대고 세움(안쪽을 보게). 오른쪽(바닥 위 변) = 작품, 왼쪽(바닥 왼쪽 변) = 빈 벽 */
 .rv-wall{ position:absolute; left:0; transform-style:preserve-3d; transform-origin:0 100%; }
