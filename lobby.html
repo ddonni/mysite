@@ -28,12 +28,11 @@
 <nav class="site-nav" aria-label="페이지 이동">
   <!-- 위 줄: 어디서든 바로 가는 곳. 방 코드·둘러보기·의견 보내기 등은 ☰ 서랍(js/shared/roomNav.js) -->
   <button type="button" class="nav-menu" aria-label="메뉴 열기" aria-expanded="false" aria-controls="navDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <!-- 3D 도서관(예전 3D 방). 위 줄은 첫 화면("내 방")과 같게(2026-11-27 사용자 요청): 내 방 · 티어리스트 · 3D 도서관 ·
-       방 기록 편집하기(첫 화면의 편집 — ?cat=all) · +(새 기록 창 — ?new=1). 남의 방이면 편집하기·+ 없음(js/lobby/roomChrome.js). "내 방"은 홈 버튼 — 늘 내 방으로 -->
+  <!-- 3D 도서관(예전 3D 방 — 첫 화면의 ☰ 서랍으로 들어옴). 화면 위에 떠 있는 줄이라 카테고리 없이 내 방 · 티어리스트 ·
+       3D 도서관 · +(새 기록 창 — ?new=1)만. 남의 방이면 + 없음(js/lobby/roomChrome.js). "내 방"은 홈 버튼 — 늘 내 방으로 -->
   <a href="./" class="home-link">내 방</a>
   <a href="tier" data-page="tier">티어리스트</a>
   <a href="lobby" data-page="lobby" class="active" aria-current="page">3D 도서관</a>
-  <a href="./?cat=all" data-page="./?cat=all" class="owner-only">방 기록 편집하기</a>
   <a href="./?new=1" data-page="./?new=1" class="owner-only nav-add" aria-label="기록 추가" title="기록 추가">+</a>
 </nav>
 

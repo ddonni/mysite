@@ -6,12 +6,12 @@
 // 뿌리기만 함. 뒷면의 "수정"/"삭제"/인생작 별을 눌렀을 때 실제로 무슨
 // 일이 일어날지는 createList를 부른 쪽(main.js)이 onEdit/onDelete/onFeature
 // 콜백으로 정해줌.
-import { CATS, WORK_CATS, isPrivateCat } from './records.js';
+import { CATS, WORK_CATS } from './records.js';
 import { renderCards, deal } from './list/cardsView.js';
 import { renderCompact, createCardDialog } from './list/compactViews.js';
 import { renderRoom } from './list/roomView.js';
 import { createNotebook } from './list/notebook.js';
-import { createBoardDialog, noteKind } from './list/noteBoards.js';
+import { NOTE_BOARDS, createBoardDialog, createBoardPanel, noteKind } from './list/noteBoards.js';
 import { droppedNote, openNoteDraft } from './quickNote.js';
 
 // 보기 방식 — 'cards'(뒤집는 카드, 기본) · 'dense'(촘촘히) · 'list'(목록). 고른 건 이 브라우저에 기억함.
@@ -24,18 +24,18 @@ function storedView() {
 const EMPTY_ALL = '아직 기록이 없어요.';
 const EMPTY_CAT = '아직 이 카테고리엔 기록이 없어요.';
 const EMPTY_READONLY = '아직 기록이 없어요.';
-const EMPTY_NOTE = '아직 비어 있어요. 글 한 줄이든 유튜브 링크든 아무거나 넣어 보세요.';
 
-// 칩 — 전체 · 작품만 · 책 · 애니 · 영화·시리즈 · 음악 · ?!(2026-11-26). "전체"는 ?!까지 날짜순으로
-// 섞고, "작품만"은 책·애니·영화·음악만. 남의 기록엔 ?!가 안 오니(백엔드가 뺌) 작품만·?! 칩도 없음.
-export const WORKS_TAB = 'works';
+// 칩 — 전체 · 책 · 애니 · 영화·시리즈 · 음악 · (자물쇠) TODO · TO BUY · WISH · Daily log(2026-12-07 사용자 설계 — ?! 칩
+// 하나를 종류 넷으로 나눔, "작품만"은 뺌). "전체"는 ?!까지 섞은 카드, TODO …는 카드 대신 목록(noteBoards.js).
+// 남의 기록엔 ?!가 안 오니(백엔드가 뺌) 작품 칩만.
+export const isBoardTab = (key) => NOTE_BOARDS.some((b) => b.key === key);
 export function tabsFor(readOnly) {
-  if (readOnly) return [{ key: 'all', label: '전체' }, ...WORK_CATS];
-  return [{ key: 'all', label: '전체' }, { key: WORKS_TAB, label: '작품만' }, ...CATS];
+  const works = [{ key: 'all', label: '전체' }, ...WORK_CATS];
+  return readOnly ? works : [...works, ...NOTE_BOARDS.map((b) => ({ key: b.key, label: b.label, private: true }))];
 }
 export function itemsForTab(items, tab) {
   if (tab === 'all') return items;
-  if (tab === WORKS_TAB) return items.filter((i) => !isPrivateCat(i.cat));
+  if (isBoardTab(tab)) return items.filter((i) => i.cat === 'note' && noteKind(i) === tab);
   return items.filter((i) => i.cat === tab);
 }
 
@@ -58,11 +58,10 @@ export function shuffleForGrid(list, seed, known = null) {
 
 // 격자 맨 앞의 "+"(2026-11-26 사용자 제안 — 위 줄 버튼을 못 찾는 사람이 많고, "아직 안 채운 카드"처럼 보이게).
 // 이게 기록을 넣는 유일한 자리라 위 줄의 "+ 기록" 버튼은 없앰. 보기마다 모양만 다름: 카드 = 점선 빈 카드,
-// 촘촘히 = 맨 앞 작은 점선 칸, 목록 = 맨 위 점선 줄. 내 기록이 비어 있어도 안내 글 대신 이것만. 칩에 따라: 전체는 위아래 두 칸(작품 기록 / ?!), ?! 칩은 "+ ?!",
-// 카테고리 칩은 "+ 책"처럼, 작품만은 "+ 기록". 버튼마다 data-add = onAdd에 넘길 칩 키.
+// 촘촘히 = 맨 앞 작은 점선 칸, 목록 = 맨 위 점선 줄. 내 기록이 비어 있어도 안내 글 대신 이것만. 칩에 따라: 전체는 위아래 두 칸(작품 기록 / ?!),
+// 카테고리 칩은 "+ 책"처럼(TODO …는 목록 안에 추가 칸이 따로 있음). 버튼마다 data-add = onAdd에 넘길 칩 키.
 export function addCardChoices(tab) {
   if (tab === 'all') return [{ add: 'all', label: '작품' }, { add: 'note', label: '기록' }];
-  if (tab === WORKS_TAB) return [{ add: 'all', label: '기록' }];
   const cat = CATS.find((c) => c.key === tab);
   return [{ add: tab, label: cat ? cat.label : '기록' }];
 }
@@ -101,12 +100,13 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   const listEl = document.getElementById('list');
 
   const tabs = tabsFor(readOnly);
-  let activeTab = tabs.some((c) => c.key === initialTab) ? initialTab : 'all';
+  const firstTab = initialTab === 'note' ? 'log' : initialTab; // 예전 ?! 칩 주소(?cat=note)
+  let activeTab = tabs.some((c) => c.key === firstTab) ? firstTab : 'all';
   let currentItems = [];
   let shownIds = null; // 지금 격자에 있는 카드 id — 다시 그릴 때 새로 생긴 카드만 나눠주려고
   const seed = Math.floor(Math.random() * 0x7fffffff); // 카드 순서 섞기(shuffleForGrid) — 페이지를 열 때마다 새로
   let knownIds = null; // 처음 받은 기록의 id들 — 그 뒤에 넣은 건 맨 앞에
-  // initialView: 'room'(내 방) 또는 'cards'(편집) — main.js. 안 주면 마지막으로 고른 카드·촘촘히·목록.
+  // initialView: 'room'(내 방) 또는 'cards'(카테고리) — main.js. 안 주면 마지막으로 고른 카드·촘촘히·목록.
   let view = initialView === 'room' || initialView === 'cards' ? initialView : storedView();
   // 내 방은 화면 크기에 맞춰 그려서, 창 크기가 바뀌면 다시(한 프레임에 한 번).
   let resizeFrame = 0;
@@ -118,14 +118,18 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   // 내 방 책상 위 공책 → ?! 모음(날짜 + 내용), 유튜브는 작은 플레이어로.
   const notebook = createNotebook({ onListen });
   // 옷장 문 게시판을 누르면 뜨는 큰 목록(TODO · TO BUY · WISH · Daily log).
-  const boardDialog = createBoardDialog({
+  const boardActions = {
     toggle: (it) => onNoteDone(it, !it.done),
     setKind: (it, kind) => onNoteKind(it, kind),
     add: (kind, parts) => onNoteAdd(kind, parts),
     edit: (it, parts) => onSaveNote(it, parts),
     remove: (it) => onDelete(it.id),
     listen: onListen,
-  });
+  };
+  const boardDialog = createBoardDialog(boardActions);
+  // 위 줄의 TODO … Daily log를 누르면 카드 격자 자리에 같은 목록.
+  const boardPanel = createBoardPanel(boardActions);
+  boardPanel.el.classList.add('bd-inline');
   const allNotes = () => currentItems.filter((it) => it.cat === 'note');
   // 내 방 옷장 문의 칸을 누르면 그 종류의 큰 목록(남의 방엔 없음).
   const onBoard = readOnly || !onNoteAdd ? null : (key) => boardDialog.open(key, allNotes());
@@ -148,7 +152,7 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     activeTab = key;
     // 새로고침하거나 주소를 공유해도 같은 칩이 열리게 주소에도 남김.
     const url = new URL(location.href);
-    if (key === 'all') url.searchParams.delete('cat'); else url.searchParams.set('cat', key);
+    url.searchParams.set('cat', key); // 전체도 남김 — cat이 없으면 내 방(main.js)
     history.replaceState(null, '', url);
     renderTabs();
     // 칩을 바꿀 땐 덱에서 나눠주는 효과 없이 바로(사용자 요청) — 처음 열 때·새로 넣은 카드만 날아옴.
@@ -157,13 +161,21 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   }
 
   function renderTabs() {
+    const scrolled = tabsEl.scrollLeft;
     tabsEl.innerHTML = '';
+    let locked = null; // 나만 보는 칩 묶음(자물쇠 + TODO … Daily log)
     tabs.forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'chip';
       btn.dataset.cat = t.key;
-      if (t.private) { btn.classList.add('private'); btn.title = '나만 볼 수 있어요'; } // 작은 자물쇠(css/notes.css)
+      // 나만 보는 칩들은 옅은 회색 한 묶음으로, 맨 앞에 자물쇠 하나(css/cards.css의 .chips-private).
+      if (t.private && !locked) {
+        locked = document.createElement('span');
+        locked.className = 'chips-private';
+        locked.innerHTML = '<span class="chip-lock" role="img" aria-label="나만 볼 수 있어요" title="나만 볼 수 있어요"></span>';
+        tabsEl.appendChild(locked);
+      }
       // 내 방에선 어느 칩도 안 눌린 모양(방은 칩과 따로 — 모든 작품을 보여 줌).
       const on = view !== 'room' && t.key === activeTab;
       btn.setAttribute('aria-pressed', String(on));
@@ -171,8 +183,18 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
       // 지금 칩에만 그 칩의 기록 개수(renderBody가 채움).
       if (on) btn.insertAdjacentHTML('beforeend', '<span class="chip-count" aria-hidden="true"></span>');
       btn.addEventListener('click', () => selectTab(t.key));
-      tabsEl.appendChild(btn);
+      (t.private ? locked : tabsEl).appendChild(btn);
     });
+    // 폰에선 칩이 옆으로 밀림 — 다시 그려도 밀어 둔 자리 그대로, 고른 칩이 가려져 있으면 보이게.
+    tabsEl.scrollLeft = scrolled;
+    const onEl = tabsEl.querySelector('.chip[aria-pressed="true"]');
+    if (onEl) {
+      const box = tabsEl.getBoundingClientRect();
+      const r = onEl.getBoundingClientRect();
+      if (r.left < box.left + 24) tabsEl.scrollLeft -= box.left + 24 - r.left;
+      else if (r.right > box.right - 24) tabsEl.scrollLeft += r.right - box.right + 24;
+    }
+    tabsEl.dispatchEvent(new Event('scroll')); // 양 끝 흐림 다시 계산(roomNav.js의 trackNavScroll)
   }
 
   // dealAll: 카드 전부를 덱에서 나눠줌(처음 열 때·칩을 바꿀 때). 아니면(추가/수정 뒤
@@ -180,8 +202,9 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   function renderBody({ dealAll = false, animate = true } = {}) {
     const list = shuffleForGrid(itemsForTab(currentItems, activeTab), seed, knownIds);
     const emptyText = readOnly ? EMPTY_READONLY
-      : activeTab === 'all' || activeTab === WORKS_TAB ? EMPTY_ALL : activeTab === 'note' ? EMPTY_NOTE : EMPTY_CAT;
-    listEl.dataset.view = view;
+      : activeTab === 'all' ? EMPTY_ALL : EMPTY_CAT;
+    const onBoardTab = view !== 'room' && isBoardTab(activeTab);
+    listEl.dataset.view = onBoardTab ? 'board' : view;
     // 내 방은 칩과 따로 — 어느 칩이었든 모든 작품(책·애니·영화, roomView.js가 음악·?!를 뺌)을 벽에.
     if (view === 'room') {
       renderRoom(listEl, shuffleForGrid(currentItems, seed, knownIds), {
@@ -191,6 +214,16 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
         onBoard,
       });
       shownIds = null; // 방에서 나올 땐 카드를 처음부터 나눠줌
+      return;
+    }
+    const countEl = tabsEl.querySelector('.chip-count');
+    // 개수는 바로 최종 숫자(1부터 세며 올라가던 효과는 사용자 요청으로 뺌).
+    if (countEl) countEl.textContent = String(list.length);
+    // TODO … Daily log — 카드 대신 목록. 이미 보던 목록이면(체크·저장 뒤) 쓰던 추가 칸은 두고 줄만 새로.
+    if (onBoardTab) {
+      if (boardPanel.el.parentNode === listEl && boardPanel.key() === activeTab) boardPanel.update(allNotes());
+      else { listEl.replaceChildren(boardPanel.el); boardPanel.show(activeTab, allNotes()); }
+      shownIds = null;
       return;
     }
     // 촘촘히·목록은 덱에서 나눠주는 효과 없이 바로(수백 개를 한눈에 보는 게 목적이라).
@@ -205,9 +238,6 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     }
     const before = shownIds;
     shownIds = new Set(list.map((i) => i.id));
-    const countEl = tabsEl.querySelector('.chip-count');
-    // 개수는 바로 최종 숫자(1부터 세며 올라가던 효과는 사용자 요청으로 뺌).
-    if (countEl) countEl.textContent = String(list.length);
     if (animate) deal(dealAll || !before ? slots : slots.filter((s) => !before.has(Number(s.dataset.id)) && !before.has(s.dataset.id)));
   }
 
@@ -224,8 +254,10 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
       renderTabs(); // 방에선 칩이 안 눌린 모양, 나오면 다시
       renderBody({ dealAll: true });
     },
-    // 지금 보고 있는 칩('all' · 'works' 또는 카테고리) — "+ 기록"의 기본 카테고리로 씀.
+    // 지금 보고 있는 칩('all' · 카테고리 · 'todo' …) — 위 줄 "+"의 기본 카테고리로 씀.
     activeTab: () => activeTab,
+    // 위 줄 "+" — TODO …를 보는 중이면 그 목록의 추가 칸을 엶.
+    openBoardAdd: () => boardPanel.openAdd(),
     selectTab,
     // 새로 받아온 items 배열로 칩+목록을 다시 그림. 서버에서 기록을
     // 새로 불러올 때마다(로드/추가/수정/삭제 후) main.js가 이 함수를 부름.

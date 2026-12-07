@@ -3,7 +3,7 @@
 // (예전엔 첫 화면이 3D 방이었고 이 화면은 library.html "기록 보관소"였음 — library.html은
 // 이제 쿼리를 들고 여기로 넘어오기만 함.)
 import { fetchRecords, deleteRecord, setFeatured, setRoom, setActor, likeRecord, setNoteKind, setNoteDone, setOnOwnerLost, failAlert, WORK_CATS } from './records.js';
-import { createList } from './list.js';
+import { createList, isBoardTab } from './list.js';
 import { createModal } from './modal.js';
 import { saveNote } from './quickNote.js';
 import { initWelcome } from './welcome.js';
@@ -122,22 +122,19 @@ initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
   // 특정 카테고리를 먼저 보여주고 싶을 때 ./?cat=music 형태로 들어옴.
   const initialTab = new URLSearchParams(location.search).get('cat');
 
-  // 화면은 둘(2026-11-27 사용자 설계): "내 방"(보여 주는 곳 — 위 줄: 내 방 · 티어리스트 · 3D 도서관 · 방 기록
-  // 편집하기 · +)과 "편집"(지금의 카드 보기 — 위 줄: 전체 … ?! · 편집 완료). 첫 화면은 내 방, 내 기록에서 ?cat=로
-  // 들어오면(상단 메뉴의 카테고리) 그 카테고리의 편집 화면. 남의 기록은 늘 방(편집·+ 없음).
-  let mode = !readOnly && initialTab ? 'edit' : 'room';
-  const paintMode = () => {
-    document.body.classList.toggle('mode-room', mode === 'room');
-    document.body.classList.toggle('mode-edit', mode === 'edit');
-  };
-  paintMode();
+  // 위 줄은 하나(2026-12-07 사용자 설계 — "방 기록 편집하기"를 없애고 카테고리를 바로): 내 방 · 전체 · 책 · 애니 ·
+  // 영화·시리즈 · 음악 · (자물쇠) TODO · TO BUY · WISH · Daily log · 티어리스트 · +. 첫 화면은 내 방, ?cat=로 들어오면
+  // 그 카테고리. 남의 기록도 같음(자물쇠 쪽·+만 없음). 3D 도서관은 ☰ 서랍.
+  const paintMode = (view) => document.body.classList.toggle('mode-room', view === 'room');
+  const initialView = initialTab ? 'cards' : 'room';
+  paintMode(initialView);
 
   const modal = createModal({ onSaved: reload, getItems: () => currentItems });
   // ?!는 창 없이 — 맨 앞 "+ ?!" 칸과 카드의 "수정"이 그 자리에서 입력 칸으로(quickNote.js).
   list = createList({
     readOnly,
     initialTab,
-    initialView: mode === 'room' ? 'room' : 'cards',
+    initialView,
     onEdit: (item) => modal.openEdit(item),
     onSaveNote: (item, parts) => saveNote(parts, item && item.id).then(reload),
     // 옷장 문 ?! 게시판(TODO · TO BUY · WISH · Daily log)의 큰 목록 — 종류 바꾸기·체크·그 종류로 바로 추가.
@@ -171,39 +168,43 @@ initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
       }
     },
     // 칩을 바꾸면 아래로 내려와 있었어도 맨 위로(그 카테고리를 처음부터 보게).
-    onTabChange: () => window.scrollTo({ top: 0 }),
-    // 맨 앞 "+"의 작품 기록(전체·작품만이면 책).
+    onTabChange: () => { paintMode(list.view()); window.scrollTo({ top: 0 }); },
+    // 맨 앞 "+"의 작품 기록(전체면 책).
     onAdd: (tab) => modal.openAdd(tab),
   });
 
-  // 내 방 ↔ 편집. 보기 전환(카드·촘촘히·목록) 버튼은 위 줄에서 뺌 — 편집은 카드 보기로만.
-  const setMode = (next) => {
-    if (next === mode) return;
-    mode = next;
-    paintMode();
-    list.setView(mode === 'room' ? 'room' : 'cards');
-    window.scrollTo({ top: 0 });
-  };
   const roomBtn = document.getElementById('roomViewBtn');
   // 남의 방이면 "방"(지금 보는 그 사람 방 — 검게 눌린 모양), 내 방으로 가는 건 오른쪽 "내 방으로"(myRoomCta).
   if (readOnly) roomBtn.lastChild.textContent = '방';
-  roomBtn.addEventListener('click', () => setMode('room'));
-  document.getElementById('editBtn').addEventListener('click', () => setMode('edit'));
-  document.getElementById('editDoneBtn').addEventListener('click', () => setMode('room'));
-  // + — 기록 하나 추가(작품 기록 창, ?! 탭도 있음 — modal.js).
-  document.getElementById('addBtn').addEventListener('click', () => modal.openAdd('all'));
+  roomBtn.addEventListener('click', () => {
+    if (list.view() === 'room') return;
+    list.setView('room');
+    paintMode('room');
+    // 새로고침해도 방이 열리게 카테고리는 주소에서 뺌.
+    const url = new URL(location.href);
+    url.searchParams.delete('cat');
+    history.replaceState(null, '', url);
+    window.scrollTo({ top: 0 });
+  });
+  // + — 보던 카테고리로 추가: 책을 보던 중이면 책, TODO …면 그 목록의 추가 칸, 방·전체면 기본(작품 기록 창 — modal.js).
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const tab = list.view() === 'room' ? 'all' : list.activeTab();
+    if (!isBoardTab(tab)) { modal.openAdd(tab); return; }
+    window.scrollTo({ top: 0 });
+    list.openBoardAdd();
+  });
 
   // 티어리스트 페이지로 — 지금 보는 기록(남의 기록이면 그 기록)과 칩(카테고리)을 그대로 들고 감.
   document.getElementById('tierBtn').addEventListener('click', () => {
     const tab = list.activeTab();
-    const isWork = WORK_CATS.some((c) => c.key === tab); // 전체·작품만·?!면 티어리스트 전체로
+    const isWork = WORK_CATS.some((c) => c.key === tab); // 전체·TODO …면 티어리스트 전체로
     window.location.href = roomLink(isWork ? `tier?cat=${tab}` : 'tier', viewingCode, mine.code);
   });
 
 
   // 처음 온 사람 환영 카드에서 카테고리를 고르면 그 카테고리로 새 기록 창.
   const startWith = (cat) => {
-    if (mode === 'edit') list.selectTab(cat);
+    if (list.view() !== 'room') list.selectTab(cat);
     modal.openAdd(cat);
     document.getElementById('fTitle').focus();
   };

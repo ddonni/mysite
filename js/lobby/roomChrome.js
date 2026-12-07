@@ -16,7 +16,7 @@ const CHEVRON_RIGHT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3
 
 export function initRoomChrome(ctx) {
   const { mine, viewingCode, readOnly } = ctx;
-  // 위 줄의 "방 기록 편집하기"·"+"는 내 방에서만(css/lobby.css의 .owner-only).
+  // 위 줄의 "+"는 내 방에서만(css/lobby.css의 .owner-only).
   document.body.classList.toggle('read-only', !!readOnly);
 
   document.querySelectorAll('.room-info').forEach((el) => {

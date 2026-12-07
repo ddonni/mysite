@@ -22,7 +22,7 @@ const boardEl = document.getElementById('board');
 const trayEl = document.getElementById('tray');
 // 보드와 미배치 칸 둘 다에서 끌기·누르기를 받음.
 const areas = [boardEl, trayEl];
-const chipsEl = document.getElementById('tierChips');
+const catEl = document.getElementById('tierCat');
 const toolsEl = document.getElementById('tierTools');
 const toastEl = document.getElementById('tierToast');
 const navEl = document.querySelector('.site-nav');
@@ -82,22 +82,18 @@ function render() {
   areas.forEach((el) => el.classList.toggle('editable', !readOnly));
 }
 
-function renderChips() {
-  const chips = [{ key: 'all', label: '전체' }, ...CATS];
-  chipsEl.innerHTML = chips.map((c) => {
+function renderCats() {
+  catEl.innerHTML = [{ key: 'all', label: '전체' }, ...CATS].map((c) => {
     const n = c.key === 'all' ? all.length : all.filter((r) => r.cat === c.key).length;
-    return `<button type="button" class="chip" data-cat="${c.key}" aria-pressed="${c.key === cat}">${c.label}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
+    return `<option value="${c.key}"${c.key === cat ? ' selected' : ''}>${c.label} ${n}</option>`;
   }).join('');
 }
-chipsEl.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-cat]');
-  if (!b || b.dataset.cat === cat) return;
-  cat = b.dataset.cat;
+catEl.addEventListener('change', () => {
+  cat = catEl.value;
   selectedId = null;
   const url = new URL(location.href);
   if (cat === 'all') url.searchParams.delete('cat'); else url.searchParams.set('cat', cat);
   history.replaceState(null, '', url);
-  renderChips();
   render();
 });
 
@@ -234,7 +230,7 @@ function renderTools() {
 
 function load() {
   return fetchRecords()
-    .then((items) => { all = items.filter((r) => !isPrivateCat(r.cat)); renderChips(); render(); })
+    .then((items) => { all = items.filter((r) => !isPrivateCat(r.cat)); renderCats(); render(); })
     .catch(() => { boardEl.innerHTML = '<div class="empty">기록을 불러오지 못했어요. 새로고침해 보세요.</div>'; });
 }
 

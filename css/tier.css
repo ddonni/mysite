@@ -4,10 +4,11 @@
   font-size:18px; line-height:1; text-decoration:none; color:var(--paper); padding:4px 6px; margin:0 -4px;
 }
 .lib-bar .tier-back:hover{ background:var(--chip); }
-.lib-bar .chip .n{ color:var(--paper-dim); font-size:11px; margin-left:2px; }
-.lib-bar .chip[aria-pressed="true"] .n{ color:rgba(255,255,255,0.7); }
 
-.t-tools{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+/* 카테고리 드롭다운 · 안내 · 별점순으로 초기화 한 줄 */
+.t-head{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+.t-cat{ flex:none; font:inherit; font-size:13px; font-weight:500; padding:6px 8px; border:1px solid var(--line-strong, #D3D5DA); border-radius:0; background:#FFFFFF; color:var(--paper); cursor:pointer; }
+.t-tools{ flex:1 1 260px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
 .t-tools:empty{ display:none; }
 .t-hint{ font-size:12.5px; color:var(--paper-dim); }
 .t-reset{
@@ -83,5 +84,3 @@ body.cards .t-cover .cat-icon{ top:auto; bottom:1px; right:1px; width:14px; heig
 }
 @media (prefers-reduced-motion: reduce){ .t-row{ transition:none; } }
 
-/* 티어리스트의 카테고리 — 위 줄 아래 */
-.tier-cats{ display:flex; flex-wrap:wrap; gap:4px; margin:0 0 12px; }

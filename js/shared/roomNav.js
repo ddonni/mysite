@@ -53,6 +53,7 @@ function buildDrawer() {
       <div class="drawer-settings" hidden></div>
       <div class="drawer-links">
         <a data-page="rooms" href="rooms">기록 둘러보기</a>
+        <a class="drawer-lobby" data-page="lobby" href="lobby" hidden>3D 도서관</a>
         <a class="drawer-dev" hidden>개발자의 기록 구경하기</a>
         <button type="button" class="drawer-feedback">의견 보내기</button>
       </div>
@@ -192,6 +193,8 @@ export function initRoomNav({ navEl, currentPage, settings = false }) {
   wireDrawer(drawer, navEl.querySelector('.nav-menu'));
   trackNavHeight(navEl);
   trackNavScroll(navEl);
+  const chipsEl = navEl.querySelector('.chips'); // 카드 화면들은 줄 전체 대신 가운데 카테고리만 옆으로 밀림
+  if (chipsEl) trackNavScroll(chipsEl);
   if (currentPage === './') setActiveCat(navEl, new URLSearchParams(location.search).get('cat'));
 
   return getMyRoom().then((mine) => {
@@ -216,6 +219,8 @@ export function initRoomNav({ navEl, currentPage, settings = false }) {
     const viewingDev = !!DEVELOPER_ROOM_CODE && viewingCode === DEVELOPER_ROOM_CODE.toUpperCase();
     fillRoomLabels({ viewingCode, readOnly, viewingDev });
     renderRoomBox(drawer.querySelector('.drawer-room'), { mine, viewingCode, readOnly, currentPage });
+    // 3D 도서관은 잘 안 써서 위 줄에서 서랍으로(2026-12-07 사용자 요청) — 전처럼 내 기록일 때만.
+    drawer.querySelector('.drawer-lobby').hidden = readOnly;
     if (settings && !readOnly) showSettings(drawer.querySelector('.drawer-settings'), mine);
 
     // 처음 온 사람도 실제로 채워진 방을 구경하고 참고할 수 있게 — 개발자 본인과, 이미 그 방을

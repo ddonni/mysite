@@ -19,21 +19,64 @@ const note = { id: 2, cat: 'note', title: '', memo: '필름 카메라에 꽂힘\
 const video = { id: 3, cat: 'note', title: '', memo: null, listen_url: YT };
 
 describe('칩', () => {
-  it('내 기록: 전체 · 작품만 · 카테고리 · ?!(나만 보는 칩)', () => {
+  it('내 기록: 전체 · 카테고리 · TODO … Daily log(나만 보는 칩)', () => {
     const tabs = tabsFor(false);
-    expect(tabs.map((t) => t.key)).toEqual(['all', 'works', 'book', 'anime', 'movie', 'music', 'note']);
-    expect(tabs.find((t) => t.key === 'note').private).toBe(true);
+    expect(tabs.map((t) => t.key)).toEqual(['all', 'book', 'anime', 'movie', 'music', 'todo', 'buy', 'wish', 'log']);
+    expect(tabs.filter((t) => t.private).map((t) => t.label)).toEqual(['TODO', 'TO BUY', 'WISH', 'Daily log']);
   });
 
-  it('남의 기록: 작품만·?! 칩이 없음', () => {
+  it('남의 기록: 나만 보는 칩이 없음', () => {
     expect(tabsFor(true).map((t) => t.key)).toEqual(['all', 'book', 'anime', 'movie', 'music']);
   });
 
-  it('전체는 섞어서, 작품만은 ?!를 빼고, ?!는 ?!만', () => {
-    const items = [book, note, video];
+  it('전체는 섞어서, 나만 보는 칩은 그 종류의 ?!만(안 정해졌으면 Daily log)', () => {
+    const todo = { ...note, id: 4, kind: 'todo' };
+    const items = [book, note, video, todo];
     expect(itemsForTab(items, 'all')).toEqual(items);
-    expect(itemsForTab(items, 'works')).toEqual([book]);
-    expect(itemsForTab(items, 'note')).toEqual([note, video]);
+    expect(itemsForTab(items, 'todo')).toEqual([todo]);
+    expect(itemsForTab(items, 'log')).toEqual([note, video]);
+  });
+
+  const mountTabs = (opts = {}) => {
+    document.body.innerHTML = '<div id="tabs"></div><div id="list"></div>';
+    const onNoteAdd = vi.fn(() => Promise.resolve());
+    const list = createList({ readOnly: false, initialView: 'room', onAdd() {}, onEdit() {}, onDelete() {}, onFeature() {}, onNoteAdd, ...opts });
+    list.render([book, note, { ...note, id: 4, memo: '은행 가기', kind: 'todo' }]);
+    return { list, onNoteAdd, tabs: document.getElementById('tabs'), grid: document.getElementById('list') };
+  };
+
+  it('자물쇠는 TODO 앞에 하나만, 남의 기록엔 없음', () => {
+    const { tabs } = mountTabs();
+    expect(tabs.querySelectorAll('.chip-lock').length).toBe(1);
+    expect(tabs.querySelector('.chip-lock').nextElementSibling.dataset.cat).toBe('todo');
+    expect(mountTabs({ readOnly: true }).tabs.querySelector('.chip-lock')).toBeNull();
+  });
+
+  it('방에서 TODO를 누르면 카드 대신 그 목록, 개수도 그 종류만 — 책을 누르면 다시 카드', () => {
+    const { list, tabs, grid } = mountTabs();
+    tabs.querySelector('[data-cat="todo"]').click();
+    expect(list.view()).toBe('cards');
+    expect(grid.dataset.view).toBe('board');
+    expect([...grid.querySelectorAll('.bd-text')].map((t) => t.textContent)).toEqual(['은행 가기']);
+    expect(tabs.querySelector('.chip-count').textContent).toBe('1');
+    expect(new URLSearchParams(location.search).get('cat')).toBe('todo');
+    tabs.querySelector('[data-cat="book"]').click();
+    expect(grid.querySelector('.bd-paper')).toBeNull();
+    expect(grid.querySelector('.card')).not.toBeNull();
+  });
+
+  it('목록을 보던 중 데이터가 다시 와도(체크 등) 쓰던 추가 칸은 그대로', () => {
+    const { list, tabs, grid } = mountTabs();
+    tabs.querySelector('[data-cat="todo"]').click();
+    list.openBoardAdd();
+    grid.querySelector('.bd-add .note-input').value = '쓰는 중';
+    list.render([book, { ...note, id: 4, memo: '은행 가기', kind: 'todo', done: true }]);
+    expect(grid.querySelector('.bd-add .note-input').value).toBe('쓰는 중');
+    expect(grid.querySelector('.bd-row').classList.contains('done')).toBe(true);
+  });
+
+  it('예전 ?! 주소(?cat=note)는 Daily log로', () => {
+    expect(mountTabs({ initialTab: 'note', initialView: 'cards' }).list.activeTab()).toBe('log');
   });
 });
 
@@ -198,11 +241,9 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
 });
 
 describe('왼쪽 위 + 카드', () => {
-  it('칩마다 — 전체는 두 칸, ?!·카테고리·작품만은 한 칸', () => {
+  it('칩마다 — 전체는 두 칸, 카테고리는 한 칸', () => {
     expect(addCardChoices('all').map((c) => c.add)).toEqual(['all', 'note']);
-    expect(addCardChoices('note')).toEqual([{ add: 'note', label: '기록' }]);
     expect(addCardChoices('book')).toEqual([{ add: 'book', label: '책' }]);
-    expect(addCardChoices('works')).toEqual([{ add: 'all', label: '기록' }]);
   });
 
   const mount = (readOnly) => {

@@ -120,6 +120,13 @@ describe('상단 메뉴와 서랍', () => {
     expect(document.querySelector('.nav-drawer .room-visit input').placeholder).toBe('코드로 기록 보기');
   });
 
+  it('3D 도서관은 서랍에 — 내 기록일 때만', async () => {
+    await initAt('/');
+    expect([...document.querySelectorAll('.nav-drawer .drawer-lobby')].pop().hidden).toBe(false);
+    await initAt('/?room=FRND99');
+    expect([...document.querySelectorAll('.nav-drawer .drawer-lobby')].pop().hidden).toBe(true);
+  });
+
   it('내 기록이면 서랍 맨 위에 코드 + 코드 복사', async () => {
     await initAt('/');
     const room = document.querySelector('.nav-drawer .drawer-room');

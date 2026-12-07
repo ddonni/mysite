@@ -43,23 +43,19 @@ export function wardrobeDoorHtml(notes) {
   ).join('')}</div>`;
 }
 
-// ---- 큰 목록 창 — 탭 넷(TODO · TO BUY · WISH · Daily log), 맨 위 추가 칸(글·사진), 줄마다 체크·종류 바꾸기·수정·삭제 ----
+// ---- 목록 본체 — 맨 위 추가 칸(글·사진), 줄마다 체크·종류 바꾸기·수정·삭제. 위 줄의 TODO … Daily log 화면(list.js)과
+// 옷장 문을 누르면 뜨는 창(createBoardDialog)이 같이 씀 ----
 // on: { toggle(it), setKind(it, kind), add(kind, parts) → Promise, edit(it, parts) → Promise, remove(it), listen(it) }.
-// 추가 칸과 수정은 편집 화면과 같은 입력 칸(quickNote.js의 mountNoteEditor) — 글과 사진(붙여넣기·끌어다 놓기·"사진"
+// 추가 칸과 수정은 카드 화면과 같은 입력 칸(quickNote.js의 mountNoteEditor) — 글과 사진(붙여넣기·끌어다 놓기·"사진"
 // 버튼)·유튜브 링크가 한 기록으로 같이 들어감(사용자 요청 — 처음엔 사진 버튼·미리보기가 추가 칸 밖에 따로 있었음).
-// → { open(key, notes, { focusAdd }), update(notes) — 데이터가 다시 오면 열려 있을 때만 다시 그림, close }
-export function createBoardDialog(on) {
-  let el = null;
+// → { el, key(), show(key, notes) — 추가 칸을 접고 새로, setKey(key) — 추가 칸은 그대로, update(notes), openAdd() }
+export function createBoardPanel(on) {
+  const el = document.createElement('div');
+  el.className = 'bd-paper';
+  el.innerHTML = '<div class="bd-add"></div><ul class="bd-list"></ul>';
+  const addBox = el.querySelector('.bd-add');
   let key = 'todo';
   let notes = [];
-  let returnFocus = null;
-  const isOpen = () => el && !el.hidden;
-  const close = () => {
-    if (!isOpen()) return;
-    el.hidden = true;
-    document.body.classList.remove('modal-open');
-    if (returnFocus && returnFocus.focus) returnFocus.focus();
-  };
   const rowHtml = (it) => {
     const board = boardOf(noteKind(it));
     const thumb = youtubeThumb(it.listen_url);
@@ -73,29 +69,97 @@ export function createBoardDialog(on) {
           ${it.memo && it.memo !== it.title ? `<p class="${it.title ? 'bd-memo' : 'bd-text'}">${escapeHtml(it.memo)}</p>` : ''}
           ${it.photo_url ? `<img class="bd-photo" src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">` : ''}
           ${it.listen_url ? `<button type="button" class="nb-video" data-listen aria-label="영상 보기">${thumb ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="nb-play">▶</span></button>` : ''}
-          <time class="bd-date">${escapeHtml(noteWhen(it))}</time>
-        </div>
-        <div class="bd-side">
-          <select class="bd-kind" data-kind aria-label="종류 바꾸기" title="종류 바꾸기">${kinds}</select>
-          <button type="button" class="bd-del" data-edit>수정</button>
-          <button type="button" class="bd-del" data-del>삭제</button>
+          <div class="bd-foot">
+            <time class="bd-date">${escapeHtml(noteWhen(it))}</time>
+            <select class="bd-kind" data-kind aria-label="종류 바꾸기" title="종류 바꾸기">${kinds}</select>
+            <button type="button" class="bd-del" data-edit>수정</button>
+            <button type="button" class="bd-del" data-del>삭제</button>
+          </div>
         </div>
       </li>`;
   };
   const paint = () => {
     const board = boardOf(key);
-    el.querySelectorAll('.bd-tab').forEach((t) => {
-      t.setAttribute('aria-selected', String(t.dataset.tab === key));
-      t.querySelector('.rv-board-count').textContent = notesForBoard(notes, t.dataset.tab).length;
-    });
-    // 추가 칸은 접혀 있음 — 탭을 바꾸면 버튼 글자만, 이미 열려 있으면 안내 글만 그 종류로.
-    const openBtn = el.querySelector('.bd-add-open');
+    el.dataset.board = key; // 화면에 펼친 목록은 종류에 따라 칸 수가 다름(css/room.css의 .bd-inline)
+    // 추가 칸은 접혀 있음 — 종류를 바꾸면 버튼 글자만, 이미 열려 있으면 안내 글만 그 종류로.
+    const openBtn = addBox.querySelector('.bd-add-open');
     if (openBtn) openBtn.textContent = `+ ${board.add} 추가`;
-    const hint = el.querySelector('.bd-add .note-editor-hint');
+    const hint = addBox.querySelector('.note-editor-hint');
     if (hint) hint.textContent = `${board.add} 추가 · Ctrl+Enter 저장`;
     const list = notesForBoard(notes, key);
     el.querySelector('.bd-list').innerHTML = list.length ? list.map(rowHtml).join('') : `<li class="bd-empty">${board.empty}</li>`;
   };
+  // 맨 위 추가 — 평소엔 "+ 할 일 추가" 버튼만(입력 칸이 늘 떠 있으면 어수선해서, 사용자 요청), 누르면 입력 칸.
+  // 저장하거나 취소하면 다시 버튼으로.
+  function collapseAdd() {
+    addBox.innerHTML = `<button type="button" class="back-btn ghost bd-add-open">+ ${boardOf(key).add} 추가</button>`;
+    addBox.querySelector('.bd-add-open').addEventListener('click', openAdd);
+  }
+  function openAdd() {
+    if (addBox.querySelector('.note-editor')) return; // 이미 쓰는 중이면 쓰던 글을 그대로 둠
+    mountNoteEditor(addBox, {
+      hint: `${boardOf(key).add} 추가 · Ctrl+Enter 저장`,
+      onSave: (parts) => Promise.resolve(on.add(key, parts)).then(() => collapseAdd()),
+      onCancel: () => collapseAdd(),
+    });
+  }
+  const itemAt = (target) => {
+    const row = target.closest('.bd-row');
+    return row && notes.find((n) => String(n.id) === row.dataset.id);
+  };
+  el.addEventListener('click', (e) => {
+    const it = itemAt(e.target);
+    if (!it) return;
+    if (e.target.closest('[data-done]')) on.toggle(it);
+    else if (e.target.closest('[data-listen]') && on.listen) on.listen(it);
+    else if (e.target.closest('[data-edit]')) {
+      const row = e.target.closest('.bd-row');
+      row.classList.add('editing'); // 체크 칸도 숨김(css) — 고치는 중에 누르면 쓰던 글이 날아가서
+      mountNoteEditor(row.querySelector('.bd-body'), {
+        item: it,
+        hint: 'Ctrl+Enter 저장',
+        onSave: (parts) => Promise.resolve(on.edit(it, parts)),
+        onCancel: () => paint(),
+      });
+    } else if (e.target.closest('[data-del]')) {
+      // 바로 지우지 않고 그 자리에서 한 번 더 물음.
+      e.target.closest('[data-del]').outerHTML = '<span class="bd-confirm">삭제할까요? <button type="button" class="bd-del yes" data-del-yes>삭제</button><button type="button" class="bd-del" data-del-no>취소</button></span>';
+    } else if (e.target.closest('[data-del-yes]')) on.remove(it);
+    else if (e.target.closest('[data-del-no]')) paint();
+  });
+  el.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-kind]');
+    const it = sel && itemAt(sel);
+    if (it && sel.value !== noteKind(it)) on.setKind(it, sel.value);
+  });
+  return {
+    el,
+    key: () => key,
+    show(k, list) { key = boardOf(k).key; notes = list; collapseAdd(); paint(); },
+    setKey(k) { key = boardOf(k).key; paint(); },
+    update(list) { notes = list; paint(); },
+    openAdd,
+  };
+}
+
+// ---- 큰 목록 창 — 위에 탭 넷(TODO · TO BUY · WISH · Daily log), 아래는 목록 본체 ----
+// → { open(key, notes), update(notes) — 데이터가 다시 오면 열려 있을 때만 다시 그림, close }
+export function createBoardDialog(on) {
+  let el = null;
+  let panel = null;
+  let notes = [];
+  let returnFocus = null;
+  const isOpen = () => el && !el.hidden;
+  const close = () => {
+    if (!isOpen()) return;
+    el.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (returnFocus && returnFocus.focus) returnFocus.focus();
+  };
+  const paintTabs = () => el.querySelectorAll('.bd-tab').forEach((t) => {
+    t.setAttribute('aria-selected', String(t.dataset.tab === panel.key()));
+    t.querySelector('.rv-board-count').textContent = notesForBoard(notes, t.dataset.tab).length;
+  });
   const build = () => {
     el = document.createElement('div');
     el.className = 'board-dialog';
@@ -103,80 +167,37 @@ export function createBoardDialog(on) {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', '기록 목록');
     el.hidden = true;
-    el.innerHTML = `
-      <div class="bd-paper">
-        <header class="bd-head">
-          <div class="bd-tabs" role="tablist">${NOTE_BOARDS.map((b) => `<button type="button" class="bd-tab" role="tab" data-tab="${b.key}">${b.label}<span class="rv-board-count"></span></button>`).join('')}</div>
-          <button type="button" class="nb-close" aria-label="닫기">×</button>
-        </header>
-        <div class="bd-add"></div>
-        <ul class="bd-list"></ul>
-      </div>`;
+    panel = createBoardPanel(on);
+    panel.el.insertAdjacentHTML('afterbegin', `
+      <header class="bd-head">
+        <div class="bd-tabs" role="tablist">${NOTE_BOARDS.map((b) => `<button type="button" class="bd-tab" role="tab" data-tab="${b.key}">${b.label}<span class="rv-board-count"></span></button>`).join('')}</div>
+        <button type="button" class="nb-close" aria-label="닫기">×</button>
+      </header>`);
+    el.appendChild(panel.el);
     document.body.appendChild(el);
     el.querySelector('.nb-close').addEventListener('click', close);
     const pressedOut = trackBackdropPress(el);
     el.addEventListener('click', (e) => {
       if (e.target === el) { if (pressedOut()) close(); return; }
       const tab = e.target.closest('.bd-tab');
-      if (tab) { key = tab.dataset.tab; paint(); return; }
-      const row = e.target.closest('.bd-row');
-      const it = row && notes.find((n) => String(n.id) === row.dataset.id);
-      if (!it) return;
-      if (e.target.closest('[data-done]')) on.toggle(it);
-      else if (e.target.closest('[data-listen]') && on.listen) on.listen(it);
-      else if (e.target.closest('[data-edit]')) {
-        row.classList.add('editing');
-        const body = row.querySelector('.bd-body');
-        row.querySelectorAll('.rv-check, .bd-side').forEach((x) => { x.hidden = true; });
-        mountNoteEditor(body, {
-          item: it,
-          hint: 'Ctrl+Enter 저장',
-          onSave: (parts) => Promise.resolve(on.edit(it, parts)),
-          onCancel: () => paint(),
-        });
-      } else if (e.target.closest('[data-del]')) {
-        // 바로 지우지 않고 그 자리에서 한 번 더 물음.
-        e.target.closest('[data-del]').outerHTML = '<span class="bd-confirm">삭제할까요? <button type="button" class="bd-del yes" data-del-yes>삭제</button><button type="button" class="bd-del" data-del-no>취소</button></span>';
-      } else if (e.target.closest('[data-del-yes]')) on.remove(it);
-      else if (e.target.closest('[data-del-no]')) paint();
-    });
-    el.addEventListener('change', (e) => {
-      const sel = e.target.closest('[data-kind]');
-      const row = sel && sel.closest('.bd-row');
-      const it = row && notes.find((n) => String(n.id) === row.dataset.id);
-      if (it && sel.value !== noteKind(it)) on.setKind(it, sel.value);
+      if (tab) { panel.setKey(tab.dataset.tab); paintTabs(); }
     });
     // Esc는 창 닫기 — 줄을 고치는 중이면 그 입력 칸의 취소만(창은 그대로).
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('.note-editor')) close(); });
   };
-  // 맨 위 추가 — 평소엔 "+ 할 일 추가" 버튼만(입력 칸이 늘 떠 있으면 어수선해서, 사용자 요청), 누르면 입력 칸.
-  // 저장하거나 취소하면 다시 버튼으로.
-  function collapseAdd() {
-    const box = el.querySelector('.bd-add');
-    box.innerHTML = `<button type="button" class="back-btn ghost bd-add-open">+ ${boardOf(key).add} 추가</button>`;
-    box.querySelector('.bd-add-open').addEventListener('click', expandAdd);
-  }
-  function expandAdd() {
-    mountNoteEditor(el.querySelector('.bd-add'), {
-      hint: `${boardOf(key).add} 추가 · Ctrl+Enter 저장`,
-      onSave: (parts) => Promise.resolve(on.add(key, parts)).then(() => collapseAdd()),
-      onCancel: () => collapseAdd(),
-    });
-  }
-  function open(k, list, { focusAdd = false } = {}) {
+  function open(k, list) {
     if (!el) build();
-    key = boardOf(k).key;
     notes = list;
     returnFocus = document.activeElement;
     el.hidden = false;
     document.body.classList.add('modal-open');
-    collapseAdd();
-    paint();
-    if (focusAdd) expandAdd(); else el.querySelector('.bd-tab[aria-selected="true"]').focus();
+    panel.show(k, list);
+    paintTabs();
+    el.querySelector('.bd-tab[aria-selected="true"]').focus();
   }
   function update(list) {
     notes = list;
-    if (isOpen()) paint();
+    if (isOpen()) { panel.update(list); paintTabs(); }
   }
   return { open, update, close };
 }

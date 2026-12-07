@@ -1,6 +1,6 @@
 // "내 방" 책상 위 공책을 누르면 뜨는 ?! 모음(2026-11-27 사용자 요청 "?!는 벽에서 빼고 그 책을 클릭해야 볼 수 있게,
 // 그 화면은 날짜와 내용이 보여야"). 최신순으로 날짜 + 내용(글 · 사진 · 유튜브 썸네일 — 누르면 작은 플레이어).
-// 보기만 함(고치기는 편집 화면의 ?! 카드에서). 바깥·×·Esc로 닫힘.
+// 보기만 함(고치기는 위 줄의 Daily log에서). 바깥·×·Esc로 닫힘.
 import { escapeHtml, escapeAttr, trackBackdropPress } from '../../shared/dom.js';
 import { photoSrc } from '../../shared/photoSrc.js';
 import { youtubeThumb } from '../noteText.js';
