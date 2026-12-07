@@ -95,6 +95,15 @@ describe('큰 목록 창', () => {
     expect(on.edit).toHaveBeenCalledWith(notes[0], expect.objectContaining({ memo: '은행 가서 통장 정리' }));
   });
 
+  it('글을 누르면 펼치고 다시 누르면 접음', () => {
+    const { el } = setup([note(1, { kind: 'todo', memo: '긴 글 '.repeat(80) })]);
+    const row = el.querySelector('.bd-row');
+    row.querySelector('.bd-text').click();
+    expect(row.classList.contains('open')).toBe(true);
+    row.querySelector('.bd-text').click();
+    expect(row.classList.contains('open')).toBe(false);
+  });
+
   it('글도 사진도 없으면 저장 버튼이 꺼져 있음', () => {
     const { on, el } = setup([]);
     el.querySelector('.bd-add-open').click();

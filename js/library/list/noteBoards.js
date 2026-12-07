@@ -80,7 +80,6 @@ export function createBoardPanel(on) {
   };
   const paint = () => {
     const board = boardOf(key);
-    el.dataset.board = key; // 화면에 펼친 목록은 종류에 따라 칸 수가 다름(css/room.css의 .bd-inline)
     // 추가 칸은 접혀 있음 — 종류를 바꾸면 버튼 글자만, 이미 열려 있으면 안내 글만 그 종류로.
     const openBtn = addBox.querySelector('.bd-add-open');
     if (openBtn) openBtn.textContent = `+ ${board.add} 추가`;
@@ -126,6 +125,8 @@ export function createBoardPanel(on) {
       e.target.closest('[data-del]').outerHTML = '<span class="bd-confirm">삭제할까요? <button type="button" class="bd-del yes" data-del-yes>삭제</button><button type="button" class="bd-del" data-del-no>취소</button></span>';
     } else if (e.target.closest('[data-del-yes]')) on.remove(it);
     else if (e.target.closest('[data-del-no]')) paint();
+    // 화면에 펼친 목록은 긴 글을 두 줄로 줄여 보여 줌(css/room.css의 .bd-inline) — 글을 누르면 펼치고 접기. 글자를 긁는 중이면 그대로.
+    else if (e.target.closest('.bd-text, .bd-memo') && !String(window.getSelection() || '')) e.target.closest('.bd-row').classList.toggle('open');
   });
   el.addEventListener('change', (e) => {
     const sel = e.target.closest('[data-kind]');

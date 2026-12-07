@@ -2,7 +2,7 @@
 // welcome.js(처음 온 사람 안내)를 만들어서 서로 연결하고, 첫 목록을 불러옴.
 // (예전엔 첫 화면이 3D 방이었고 이 화면은 library.html "기록 보관소"였음 — library.html은
 // 이제 쿼리를 들고 여기로 넘어오기만 함.)
-import { fetchRecords, deleteRecord, setFeatured, setRoom, setActor, likeRecord, setNoteKind, setNoteDone, setOnOwnerLost, failAlert, WORK_CATS } from './records.js';
+import { fetchRecords, deleteRecord, setFeatured, setRoom, setActor, likeRecord, setNoteKind, setNoteDone, saveOrder, setOnOwnerLost, failAlert, WORK_CATS } from './records.js';
 import { createList, isBoardTab } from './list.js';
 import { createModal } from './modal.js';
 import { saveNote } from './quickNote.js';
@@ -129,6 +129,9 @@ initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
   const initialView = initialTab ? 'cards' : 'room';
   paintMode(initialView);
 
+  // 순서 저장은 한 번에 하나씩 차례로 — 잇달아 옮겼을 때 먼저 보낸 게 나중에 도착해 덮지 않게.
+  let ordering = Promise.resolve();
+
   const modal = createModal({ onSaved: reload, getItems: () => currentItems });
   // ?!는 창 없이 — 맨 앞 "+ ?!" 칸과 카드의 "수정"이 그 자리에서 입력 칸으로(quickNote.js).
   list = createList({
@@ -169,6 +172,13 @@ initRoomNav({ navEl, currentPage: './', settings: true }).then((ctx) => {
     },
     // 칩을 바꾸면 아래로 내려와 있었어도 맨 위로(그 카테고리를 처음부터 보게).
     onTabChange: () => { paintMode(list.view()); window.scrollTo({ top: 0 }); },
+    // 카드를 끌어 순서를 바꾸면 — 못 저장하면 서버 순서로 되돌림.
+    onOrder: (ids) => {
+      ordering = ordering.then(() => saveOrder(ids)).catch((err) => {
+        failAlert('순서를 저장하지 못했어요. 잠시 후 다시 시도해주세요.')(err);
+        return reload();
+      });
+    },
     // 맨 앞 "+"의 작품 기록(전체면 책).
     onAdd: (tab) => modal.openAdd(tab),
   });

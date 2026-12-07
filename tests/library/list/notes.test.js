@@ -1,4 +1,4 @@
-// ?! — 칩(전체·작품만·?!, 남의 기록엔 없음), 카드(글씨만·유튜브 썸네일, 인생작 별 없음,
+// ?! — 칩(TODO … Daily log, 남의 기록엔 없음), 카드(글씨만·유튜브 썸네일, 인생작 별 없음,
 // ▶를 눌러도 안 뒤집힘), 창 없이 쓰기·고치기(글·링크를 나눠 저장, 사진은 붙여넣기·버튼으로).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +11,7 @@ vi.mock('../../../js/library/records.js', async (orig) => ({
 vi.mock('../../../js/library/modal/shrinkImage.js', () => ({ shrinkImage: (f) => Promise.resolve(f) }));
 
 const { renderCards } = await import('../../../js/library/list/cardsView.js');
-const { tabsFor, itemsForTab, addCardChoices, createList } = await import('../../../js/library/list.js');
+const { tabsFor, itemsForTab, addCardLabel, createList } = await import('../../../js/library/list.js');
 
 const YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 const book = { id: 1, cat: 'book', title: '데미안', rating: 4 };
@@ -29,10 +29,10 @@ describe('칩', () => {
     expect(tabsFor(true).map((t) => t.key)).toEqual(['all', 'book', 'anime', 'movie', 'music']);
   });
 
-  it('전체는 섞어서, 나만 보는 칩은 그 종류의 ?!만(안 정해졌으면 Daily log)', () => {
+  it('전체는 작품만, 나만 보는 칩은 그 종류의 ?!만(안 정해졌으면 Daily log)', () => {
     const todo = { ...note, id: 4, kind: 'todo' };
     const items = [book, note, video, todo];
-    expect(itemsForTab(items, 'all')).toEqual(items);
+    expect(itemsForTab(items, 'all')).toEqual([book]);
     expect(itemsForTab(items, 'todo')).toEqual([todo]);
     expect(itemsForTab(items, 'log')).toEqual([note, video]);
   });
@@ -124,31 +124,29 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     uploadPhoto.mockReset().mockResolvedValue('https://bucket/records/p.jpg');
   });
 
-  const mountList = (items, onSaveNote = vi.fn().mockResolvedValue()) => {
+  // TODO 목록을 열고 추가 칸을 펼침.
+  const openAdd = () => {
     document.body.innerHTML = '<div id="tabs"></div><div id="list"></div>';
-    localStorage.removeItem('mysite:view');
-    const list = createList({ readOnly: false, onAdd: vi.fn(), onSaveNote, onEdit() {}, onDelete() {}, onFeature() {} });
-    list.render(items);
-    return { grid: document.getElementById('list'), onSaveNote };
+    const onNoteAdd = vi.fn().mockResolvedValue();
+    const list = createList({ readOnly: false, initialTab: 'todo', initialView: 'cards', onAdd: vi.fn(), onNoteAdd, onEdit() {}, onDelete() {}, onFeature() {} });
+    list.render([book]);
+    document.querySelector('.bd-add-open').click();
+    return { slot: document.querySelector('.bd-add'), onNoteAdd };
   };
   const typeIn = (input, v) => { input.value = v; input.dispatchEvent(new Event('input')); };
 
-  it('맨 앞 "+ ?!"를 누르면 창 없이 그 칸이 입력 칸 — 글과 링크를 나눠 저장', () => {
-    const { grid, onSaveNote } = mountList([book]);
-    grid.querySelector('[data-add="note"]').click();
+  it('추가를 누르면 창 없이 입력 칸 — 글과 링크를 나눠 저장', () => {
+    const { slot, onNoteAdd } = openAdd();
     expect(document.querySelector('.overlay.open')).toBeNull();
-    const slot = grid.querySelector('.add-slot.drafting');
     const save = slot.querySelector('[data-ed="save"]');
     expect(save.disabled).toBe(true);
     typeIn(slot.querySelector('.note-input'), `이거 봐\n${YT}`);
     save.click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '이거 봐', listen_url: YT, photo_url: null });
+    expect(onNoteAdd).toHaveBeenCalledWith('todo', { title: '', memo: '이거 봐', listen_url: YT, photo_url: null });
   });
 
   it('입력 칸에 그림을 붙여 넣으면 사진으로 올리고, 사진만 있어도 저장', async () => {
-    const { grid, onSaveNote } = mountList([book]);
-    grid.querySelector('[data-add="note"]').click();
-    const slot = grid.querySelector('.drafting');
+    const { slot, onNoteAdd } = openAdd();
     const file = new File(['x'], 'a.png', { type: 'image/png' });
     const e = new Event('paste', { bubbles: true, cancelable: true });
     e.clipboardData = { files: [file] };
@@ -157,33 +155,11 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     await vi.waitFor(() => expect(slot.querySelector('[data-ed="save"]').disabled).toBe(false));
     expect(slot.querySelector('.note-photo').hidden).toBe(false);
     slot.querySelector('[data-ed="save"]').click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
-  });
-
-  it('"+ ?!"에 사진을 끌어다 놓으면 입력 칸이 열리면서 사진이 붙음, 글을 놓으면 칸에 들어감', async () => {
-    const { grid, onSaveNote } = mountList([book]);
-    const drop = (target, dataTransfer) => {
-      const e = new Event('drop', { bubbles: true, cancelable: true });
-      e.dataTransfer = dataTransfer;
-      target.dispatchEvent(e);
-    };
-    drop(grid.querySelector('[data-add="note"]'), { files: [new File(['x'], 'd.jpg', { type: 'image/jpeg' })], getData: () => '' });
-    const slot = grid.querySelector('.drafting');
-    expect(slot).not.toBeNull();
-    await vi.waitFor(() => expect(slot.querySelector('[data-ed="save"]').disabled).toBe(false));
-    expect(uploadPhoto).toHaveBeenCalledTimes(1);
-    slot.querySelector('[data-ed="save"]').click();
-    expect(onSaveNote).toHaveBeenCalledWith(null, { title: '', memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
-
-    const again = mountList([book]).grid;
-    drop(again.querySelector('[data-add="note"]'), { files: [], getData: (t) => (t === 'text/plain' ? YT : '') });
-    expect(again.querySelector('.drafting .note-input').value).toBe(YT);
+    expect(onNoteAdd).toHaveBeenCalledWith('todo', { title: '', memo: '', listen_url: null, photo_url: 'https://bucket/records/p.jpg' });
   });
 
   it('사진을 빼면(×) 다시 저장할 게 없음', async () => {
-    const { grid } = mountList([book]);
-    grid.querySelector('[data-add="note"]').click();
-    const slot = grid.querySelector('.drafting');
+    const { slot } = openAdd();
     const input = slot.querySelector('input[type="file"]');
     Object.defineProperty(input, 'files', { value: [new File(['x'], 'b.jpg', { type: 'image/jpeg' })] });
     input.dispatchEvent(new Event('change'));
@@ -192,12 +168,11 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
     expect(slot.querySelector('[data-ed="save"]').disabled).toBe(true);
   });
 
-  it('입력 칸에서 Esc면 다시 "+" 칸', () => {
-    const { grid } = mountList([book]);
-    grid.querySelector('[data-add="note"]').click();
-    grid.querySelector('.drafting .note-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(grid.querySelector('.drafting')).toBeNull();
-    expect(grid.querySelector('[data-add="note"]')).not.toBeNull();
+  it('입력 칸에서 Esc면 다시 추가 버튼', () => {
+    const { slot } = openAdd();
+    slot.querySelector('.note-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(slot.querySelector('.note-input')).toBeNull();
+    expect(slot.querySelector('.bd-add-open')).not.toBeNull();
   });
 
   it('?! 카드의 "수정"은 그 카드 자리가 입력 칸 — 글·링크·사진이 채워지고, 저장은 그 기록에', () => {
@@ -241,9 +216,9 @@ describe('?! — 창 없이 쓰기·고치기(사진 포함)', () => {
 });
 
 describe('왼쪽 위 + 카드', () => {
-  it('칩마다 — 전체는 두 칸, 카테고리는 한 칸', () => {
-    expect(addCardChoices('all').map((c) => c.add)).toEqual(['all', 'note']);
-    expect(addCardChoices('book')).toEqual([{ add: 'book', label: '책' }]);
+  it('칩마다 — 전체는 작품, 카테고리는 그 이름', () => {
+    expect(addCardLabel('all')).toBe('작품');
+    expect(addCardLabel('book')).toBe('책');
   });
 
   const mount = (readOnly) => {
@@ -259,7 +234,7 @@ describe('왼쪽 위 + 카드', () => {
     const { onAdd, grid } = mount(false);
     expect(grid.firstElementChild.classList.contains('add-slot')).toBe(true);
     grid.querySelector('[data-add="all"]').click();
-    expect(onAdd).toHaveBeenCalledWith('all'); // ?!는 onAdd가 아니라 그 칸이 입력 칸으로(아래 묶음)
+    expect(onAdd).toHaveBeenCalledWith('all');
   });
 
   it('비어 있어도 안내 글 대신 + 카드만', () => {

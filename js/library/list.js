@@ -6,13 +6,13 @@
 // 뿌리기만 함. 뒷면의 "수정"/"삭제"/인생작 별을 눌렀을 때 실제로 무슨
 // 일이 일어날지는 createList를 부른 쪽(main.js)이 onEdit/onDelete/onFeature
 // 콜백으로 정해줌.
-import { CATS, WORK_CATS } from './records.js';
+import { WORK_CATS, isPrivateCat } from './records.js';
 import { renderCards, deal } from './list/cardsView.js';
 import { renderCompact, createCardDialog } from './list/compactViews.js';
 import { renderRoom } from './list/roomView.js';
 import { createNotebook } from './list/notebook.js';
 import { NOTE_BOARDS, createBoardDialog, createBoardPanel, noteKind } from './list/noteBoards.js';
-import { droppedNote, openNoteDraft } from './quickNote.js';
+import { attachDragSort } from './list/dragSort.js';
 
 // 보기 방식 — 'cards'(뒤집는 카드, 기본) · 'dense'(촘촘히) · 'list'(목록). 고른 건 이 브라우저에 기억함.
 export const VIEWS = ['cards', 'dense', 'list'];
@@ -26,7 +26,7 @@ const EMPTY_CAT = '아직 이 카테고리엔 기록이 없어요.';
 const EMPTY_READONLY = '아직 기록이 없어요.';
 
 // 칩 — 전체 · 책 · 애니 · 영화·시리즈 · 음악 · (자물쇠) TODO · TO BUY · WISH · Daily log(2026-12-07 사용자 설계 — ?! 칩
-// 하나를 종류 넷으로 나눔, "작품만"은 뺌). "전체"는 ?!까지 섞은 카드, TODO …는 카드 대신 목록(noteBoards.js).
+// 하나를 종류 넷으로 나눔, "작품만"은 뺌). "전체"는 작품만(같은 날 사용자 결정 — 전엔 ?!까지 섞음), TODO …는 카드 대신 목록(noteBoards.js).
 // 남의 기록엔 ?!가 안 오니(백엔드가 뺌) 작품 칩만.
 export const isBoardTab = (key) => NOTE_BOARDS.some((b) => b.key === key);
 export function tabsFor(readOnly) {
@@ -34,12 +34,12 @@ export function tabsFor(readOnly) {
   return readOnly ? works : [...works, ...NOTE_BOARDS.map((b) => ({ key: b.key, label: b.label, private: true }))];
 }
 export function itemsForTab(items, tab) {
-  if (tab === 'all') return items;
+  if (tab === 'all') return items.filter((i) => !isPrivateCat(i.cat));
   if (isBoardTab(tab)) return items.filter((i) => i.cat === 'note' && noteKind(i) === tab);
   return items.filter((i) => i.cat === tab);
 }
 
-// 카드 순서는 무작위(2026-11-26 사용자 요청 — 날짜순 기록장이 아니라 취향을 모아 둔 방이라). 페이지를 열 때마다
+// 순서를 한 번도 안 정한 기록은 무작위(2026-11-26 사용자 요청 — 날짜순 기록장이 아니라 취향을 모아 둔 방이라). 페이지를 열 때마다
 // 새로 섞이고, 연 동안은 그대로(seed — 칩·보기를 바꾸거나 기록을 고쳐도 자리가 안 뒤바뀜). 이번에 연 뒤 새로 넣은
 // 것(known에 없는 id)은 맨 앞에 최신순 — 방금 넣은 게 어디 갔는지 찾지 않게.
 function mix(n) { // 32비트 정수 섞기(같은 입력이면 늘 같은 값)
@@ -56,46 +56,50 @@ export function shuffleForGrid(list, seed, known = null) {
     || (a.id || 0) - (b.id || 0));
 }
 
-// 격자 맨 앞의 "+"(2026-11-26 사용자 제안 — 위 줄 버튼을 못 찾는 사람이 많고, "아직 안 채운 카드"처럼 보이게).
-// 이게 기록을 넣는 유일한 자리라 위 줄의 "+ 기록" 버튼은 없앰. 보기마다 모양만 다름: 카드 = 점선 빈 카드,
-// 촘촘히 = 맨 앞 작은 점선 칸, 목록 = 맨 위 점선 줄. 내 기록이 비어 있어도 안내 글 대신 이것만. 칩에 따라: 전체는 위아래 두 칸(작품 기록 / ?!),
-// 카테고리 칩은 "+ 책"처럼(TODO …는 목록 안에 추가 칸이 따로 있음). 버튼마다 data-add = onAdd에 넘길 칩 키.
-export function addCardChoices(tab) {
-  if (tab === 'all') return [{ add: 'all', label: '작품' }, { add: 'note', label: '기록' }];
-  const cat = CATS.find((c) => c.key === tab);
-  return [{ add: tab, label: cat ? cat.label : '기록' }];
+// 화면에 보일 순서(카드·방 벽 같이) — 카드를 끌어 정한 순서(pos, 서버에 저장 — 구경하는 사람에게도 같음). 순서를 정한
+// 뒤에 넣은 새 작품(pos 없음)은 맨 앞에 최신순. 아무것도 안 정했으면 위의 무작위.
+export function arrange(list, seed, known = null) {
+  const has = (it) => it.pos != null;
+  if (!list.some(has)) return shuffleForGrid(list, seed, known);
+  return list.slice().sort((a, b) =>
+    (has(a) ? 1 : 0) - (has(b) ? 1 : 0)
+    || (has(a) ? a.pos - b.pos : 0)
+    || (b.id || 0) - (a.id || 0));
 }
-// "?!"를 누르면 창 없이 그 칸이 입력 칸으로(quickNote.openNoteDraft), 작품은 onAdd(새 기록 창).
-function addCardEl(tab, { onAdd, onNote }, view) {
-  const choices = addCardChoices(tab);
+// 최신순 — 기록한 날짜가 늦은 것부터(서버 목록과 같은 순서).
+export function newestFirst(list) {
+  return list.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.id || 0) - (a.id || 0));
+}
+// 전체 순서(ids)에서 id를 빼서 beforeId 앞으로. beforeId가 null이면(보이는 것 중 맨 뒤에 놓음) afterId 바로 뒤로 —
+// 카테고리 안에서 옮겨도 다른 카테고리 작품의 순서는 그대로.
+export function moveInOrder(ids, id, beforeId, afterId = null) {
+  const rest = ids.filter((x) => x !== id);
+  const at = beforeId != null ? rest.indexOf(beforeId) : rest.indexOf(afterId) + 1;
+  rest.splice(at < 0 ? rest.length : at, 0, id);
+  return rest;
+}
+
+// 격자 맨 앞의 "+"(2026-11-26 사용자 제안 — 위 줄 버튼을 못 찾는 사람이 많고, "아직 안 채운 카드"처럼 보이게). 보기마다
+// 모양만 다름: 카드 = 점선 빈 카드, 촘촘히 = 맨 앞 작은 점선 칸, 목록 = 맨 위 점선 줄. 내 기록이 비어 있어도 안내 글 대신
+// 이것만. 전체는 "+ 작품", 카테고리는 "+ 책"처럼(TODO …는 목록 안에 추가 칸이 따로 있음). 누르면 새 기록 창(onAdd).
+export function addCardLabel(tab) {
+  const cat = WORK_CATS.find((c) => c.key === tab);
+  return cat ? cat.label : '작품';
+}
+function addCardEl(tab, onAdd, view) {
   const slot = document.createElement('div');
   slot.className = `add-slot add-${view}` + (view === 'cards' ? ' slot' : '');
-  slot.innerHTML = `<div class="add-card${choices.length > 1 ? ' split' : ''}">${choices.map((c) =>
-    `<button type="button" data-add="${c.add}"${c.add === 'note' ? ' class="note"' : ''}><span class="plus" aria-hidden="true">+</span><span class="add-label">${c.label}</span></button>`).join('')}</div>`;
-  slot.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.add === 'note') onNote(slot); else onAdd(b.dataset.add);
-  }));
-  // "+ ?!"에 사진(또는 글·링크)을 끌어다 놓으면 입력 칸이 열리면서 바로 붙음(2026-11-26 사용자 요청).
-  const noteBtn = slot.querySelector('[data-add="note"]');
-  if (noteBtn) {
-    const over = (on) => noteBtn.classList.toggle('drop-ready', on);
-    noteBtn.addEventListener('dragover', (e) => { e.preventDefault(); over(true); });
-    noteBtn.addEventListener('dragleave', () => over(false));
-    noteBtn.addEventListener('drop', (e) => {
-      e.preventDefault();
-      over(false);
-      const dropped = droppedNote(e.dataTransfer);
-      if (dropped) onNote(slot, dropped);
-    });
-  }
+  slot.innerHTML = `<div class="add-card"><button type="button" data-add="${tab}"><span class="plus" aria-hidden="true">+</span><span class="add-label">${addCardLabel(tab)}</span></button></div>`;
+  slot.querySelector('[data-add]').addEventListener('click', () => onAdd(tab));
   return slot;
 }
 
 // onAdd(cat): 맨 앞 "+"의 작품 기록 — 새 기록 창을 엶.
-// onSaveNote(it|null, parts) → Promise: ?! 저장(null이면 새로) — 맨 앞 칸의 입력 칸·카드 뒷면에서 고치기가 씀.
+// onSaveNote(it, parts) → Promise: ?! 고치기.
+// onOrder(ids): 카드를 끌어 순서를 바꾸면 — 작품 전부의 id를 새 순서대로.
 // onNoteKind(it, kind)·onNoteDone(it, done)·onNoteAdd(kind, parts)·onSaveNote(it, parts)·onDelete(id): 옷장 문 ?! 게시판의 큰 목록
 // (list/noteBoards.js) — 내 기록만.
-export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTabChange, onAdd, onSaveNote, onNoteKind, onNoteDone, onNoteAdd, readOnly, initialTab, initialView }) {
+export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTabChange, onAdd, onSaveNote, onNoteKind, onNoteDone, onNoteAdd, onOrder, readOnly, initialTab, initialView }) {
   const tabsEl = document.getElementById('tabs');
   const listEl = document.getElementById('list');
 
@@ -134,12 +138,34 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   // 내 방 옷장 문의 칸을 누르면 그 종류의 큰 목록(남의 방엔 없음).
   const onBoard = readOnly || !onNoteAdd ? null : (key) => boardDialog.open(key, allNotes());
   const cardDialog = createCardDialog({ onEdit, onDelete, onFeature, onListen, onLike, onSaveNote, readOnly });
-  // 맨 앞 칸 → 입력 칸. 취소하면 그 칸만 원래 "+"로(목록 전체를 다시 그리지 않음 — 덱 효과가 다시 안 나게).
-  const onNote = (slot, dropped = {}) => openNoteDraft(slot, {
-    ...dropped,
-    onSave: (parts) => onSaveNote(null, parts),
-    onClose: () => slot.replaceWith(addCardEl(activeTab, { onAdd, onNote }, view)),
-  });
+  // 카드 위의 내 순서 · 최신순 — 열 때마다 내 순서부터(방 벽은 늘 내 순서). 최신순으로 보는 동안엔 끌기를 끔.
+  const sortEl = document.getElementById('cardSort');
+  let sort = 'mine';
+  if (sortEl) {
+    if (readOnly) sortEl.querySelector('[data-sort="mine"]').textContent = '기본 순서'; // 남의 기록 — 그 사람이 정한 순서
+    sortEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sort]');
+      if (!btn || btn.dataset.sort === sort) return;
+      sort = btn.dataset.sort;
+      sortEl.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      renderBody({ animate: false });
+    });
+  }
+
+  // 카드를 끌어 순서 바꾸기(내 기록의 카드 보기) — 화면은 이미 옮겨져 있어서 순서 값만 맞추고 저장은 밖에서.
+  if (!readOnly && onOrder) {
+    attachDragSort(listEl, {
+      enabled: () => view === 'cards' && sort === 'mine' && !isBoardTab(activeTab),
+      onDrop: (id, beforeId) => {
+        const works = arrange(itemsForTab(currentItems, 'all'), seed, knownIds);
+        const shown = itemsForTab(works, activeTab).filter((it) => it.id !== id);
+        const ids = moveInOrder(works.map((it) => it.id), id, beforeId, shown.length ? shown[shown.length - 1].id : null);
+        const at = new Map(ids.map((x, i) => [x, i]));
+        works.forEach((it) => { it.pos = at.get(it.id); });
+        onOrder(ids);
+      },
+    });
+  }
 
   // 칩 바꾸기 — 이 페이지의 칩을 누르거나, 상단 메뉴의 책·애니·영화·음악을 눌렀을 때
   // (main.js가 페이지를 다시 불러오지 않고 이걸 부름).
@@ -200,14 +226,16 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
   // dealAll: 카드 전부를 덱에서 나눠줌(처음 열 때·칩을 바꿀 때). 아니면(추가/수정 뒤
   // 다시 그릴 때) 새로 생긴 카드만.
   function renderBody({ dealAll = false, animate = true } = {}) {
-    const list = shuffleForGrid(itemsForTab(currentItems, activeTab), seed, knownIds);
+    const shown = itemsForTab(currentItems, activeTab);
+    const list = sort === 'date' ? newestFirst(shown) : arrange(shown, seed, knownIds);
     const emptyText = readOnly ? EMPTY_READONLY
       : activeTab === 'all' ? EMPTY_ALL : EMPTY_CAT;
     const onBoardTab = view !== 'room' && isBoardTab(activeTab);
     listEl.dataset.view = onBoardTab ? 'board' : view;
+    if (sortEl) sortEl.hidden = view === 'room' || onBoardTab || list.length < 2;
     // 내 방은 칩과 따로 — 어느 칩이었든 모든 작품(책·애니·영화, roomView.js가 음악·?!를 뺌)을 벽에.
     if (view === 'room') {
-      renderRoom(listEl, shuffleForGrid(currentItems, seed, knownIds), {
+      renderRoom(listEl, arrange(currentItems, seed, knownIds), {
         onOpen: (it, order) => cardDialog.open(it, { front: true, list: order }),
         // 책상 위 공책 = Daily log로 가는 또 다른 입구(사용자 결정) — 그 종류만.
         onNotebook: (notes) => notebook.open(notes.filter((n) => noteKind(n) === 'log')),
@@ -234,7 +262,7 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     if (!readOnly && onAdd) {
       const emptyEl = listEl.querySelector('.empty');
       if (emptyEl) emptyEl.remove();
-      listEl.prepend(addCardEl(activeTab, { onAdd, onNote }, view));
+      listEl.prepend(addCardEl(activeTab, onAdd, view));
     }
     const before = shownIds;
     shownIds = new Set(list.map((i) => i.id));

@@ -84,9 +84,8 @@ body.cards .site-nav.lib-bar > .chips{
 }
 .lib-bar .tier-btn svg{ width:15px; height:15px; flex:none; }
 .lib-bar .tier-btn:hover{ background:var(--chip); }
-/* 칩 바로 옆에 티어리스트를 붙이고, 남는 폭은 그 뒤로(+는 오른쪽 끝) */
+/* 칩 바로 옆에 티어리스트와 +를 붙이고, 남는 폭은 그 뒤로(+도 붙임 — 사용자 요청) */
 body.cards .site-nav.lib-bar > .chips{ flex:0 1 auto; }
-.lib-bar .bar-add{ margin-left:auto; }
 /* 칩이 다 안 들어가면(폰) 가려진 쪽 끝을 흐리게 — 더 있다는 표시(js/shared/roomNav.js의 trackNavScroll) */
 .lib-bar .chips{ --fade-l:0px; --fade-r:0px; }
 .lib-bar .chips.can-left{ --fade-l:24px; }
@@ -803,3 +802,15 @@ body.guest-home .site-nav.lib-bar > :not(.nav-menu){ display:none !important; }
 }
 .guest-links a:hover{ background:#E9EAED; }
 .guest-links a[hidden]{ display:none; }
+
+/* 카드 위 오른쪽 — 내 순서(끌어서 정한 순서) · 최신순(js/library/list.js, 2026-12-07 사용자 요청). 방·TODO …에선 숨김 */
+.card-sort{ display:flex; justify-content:flex-end; gap:4px; margin:0 0 10px; }
+.card-sort[hidden]{ display:none; }
+
+/* 카드를 끌어 순서 바꾸기(js/library/list/dragSort.js, 내 기록만) — 떠서 따라오는 카드와 놓일 자리 */
+.drag-ghost{ position:fixed; left:0; top:0; z-index:60; margin:0; opacity:.95; filter:drop-shadow(0 12px 24px rgba(23,24,28,.28)); }
+.drag-ghost, .drag-ghost *{ pointer-events:none !important; }
+.slot.drag-from{ opacity:.25; }
+body.drag-sorting, body.drag-sorting *{ cursor:grabbing !important; user-select:none; -webkit-user-select:none; }
+/* 폰에서 꾹 눌러 끌 때 글자 선택·그림 메뉴가 안 뜨게 */
+@media (pointer:coarse){ body:not(.read-only) .grid[data-view="cards"] .slot{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; } }

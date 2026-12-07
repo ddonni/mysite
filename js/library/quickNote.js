@@ -1,6 +1,5 @@
 // ?!를 창(팝업) 없이 쓰고 고치는 입력 칸(2026-11-26 사용자 요청 "쓸 때 팝업이 안 떴으면").
-//   - 격자 맨 앞 "+ ?!" → 그 칸이 한 줄을 다 차지하는 입력 칸으로(openNoteDraft — list.js가 부름).
-//   - 카드 뒷면 "수정" → 그 카드 자리가 같은 입력 칸으로(cardsView.js가 mountNoteEditor를 씀).
+// TODO … Daily log 목록의 추가·수정(list/noteBoards.js)과 새 기록 창의 ?! 탭(modal.js)이 씀.
 // 입력 칸 하나에 글·유튜브 링크를 쓰거나 붙여 넣고, 사진은 붙여넣기·끌어다 놓기·"사진" 버튼으로 한 장.
 // (페이지 아무 데서나 붙여넣기는 만들었다가 뺐음 — 사용자가 원한 건 입력 칸에 붙여넣기였음.)
 import { saveRecord, uploadPhoto } from './records.js';
@@ -22,8 +21,7 @@ const imageIn = (files) => [...(files || [])].find((f) => f && f.type && f.type.
 
 // root 안에 입력 칸 + 사진 미리보기 + [사진] [취소] [저장]. item을 주면 그 ?!의 값으로 채움(고치기).
 // onSave(parts) → Promise(실패하면 안내하고 그대로), onCancel(): 취소·Esc.
-// file·text: 열자마자 붙일 사진·넣을 글("+ ?!" 칸에 끌어다 놓은 것 — list.js).
-export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = '', file = null, text = '' }) {
+export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = '' }) {
   root.innerHTML = `
     <div class="note-editor">
       <div class="note-input" aria-label="기록 내용"></div>
@@ -50,7 +48,7 @@ export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = ''
   let preview = photoUrl ? photoSrc(photoUrl) : null; // 보여 줄 그림(올리는 중엔 이 기기의 파일)
   let uploading = false;
   let saving = false;
-  input.value = item ? joinNote(item) : text;
+  input.value = item ? joinNote(item) : '';
   hintEl.textContent = hint;
 
   function paint() {
@@ -122,23 +120,4 @@ export function mountNoteEditor(root, { item = null, onSave, onCancel, hint = ''
   root.querySelector('[data-ed="cancel"]').addEventListener('click', onCancel);
   paint();
   input.focusEnd();
-  if (file) attach(file);
-}
-
-// 끌어다 놓은 것에서 사진 한 장 또는 글(링크 포함)을 꺼냄 — 둘 다 없으면 null.
-export function droppedNote(dataTransfer) {
-  if (!dataTransfer) return null;
-  const file = imageIn(dataTransfer.files);
-  if (file) return { file };
-  const text = (dataTransfer.getData && (dataTransfer.getData('text/plain') || dataTransfer.getData('text/uri-list'))) || '';
-  return text.trim() ? { text: text.trim() } : null;
-}
-
-// 격자 맨 앞 칸(slot)을 입력 칸으로 — 한 줄을 다 차지해서 폰에서도 넉넉하게. onSave(parts) → Promise
-// (저장되면 목록이 새로 그려져서 칸도 원래대로), onClose(): 취소했을 때 칸을 되돌림.
-// file·text: 끌어다 놓아서 연 경우 바로 붙일 사진·글.
-export function openNoteDraft(slot, { onSave, onClose, file = null, text = '' }) {
-  slot.classList.add('drafting');
-  slot.innerHTML = '<div class="note-draft"></div>';
-  mountNoteEditor(slot.firstElementChild, { onSave, onCancel: onClose, hint: '나만 봐요 · Ctrl+Enter 저장', file, text });
 }

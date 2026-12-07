@@ -196,13 +196,17 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 
 /* 위 줄의 TODO … Daily log를 눌렀을 때 — 창 대신 화면에 바로 펼친 같은 목록(list.js의 boardPanel) */
 .grid[data-view="board"]{ display:block; }
-.bd-paper.bd-inline{ width:auto; max-width:720px; height:auto; max-height:none; margin:0; overflow:visible; background:transparent; box-shadow:none; }
+.bd-paper.bd-inline{ width:auto; max-width:none; height:auto; max-height:none; margin:0; overflow:visible; background:transparent; box-shadow:none; }
 .bd-inline .bd-add{ padding:0 0 12px; }
 .bd-inline .bd-list{ padding:0; overflow:visible; }
-/* TODO · TO BUY · WISH는 짧아서 폭에 따라 2~3칸(왼쪽에서 오른쪽으로), Daily log는 시간 순서로 읽게 한 줄(2026-12-07 사용자 결정) */
-.bd-inline:not([data-board="log"]){ max-width:none; }
-.bd-inline:not([data-board="log"]) .bd-list{
+/* 네 종류 모두 폭에 따라 1~3칸(왼쪽에서 오른쪽으로 — 2026-12-07 사용자 요청, 처음엔 Daily log만 한 줄이었음) */
+.bd-inline .bd-list{
   display:grid; align-items:start; column-gap:32px;
   grid-template-columns:repeat(auto-fill, minmax(min(100%, max(300px, (100% - 64px) / 3)), 1fr));
+}
+/* 긴 글은 두 줄까지만, 넘치면 … — 누르면 펼치고 다시 누르면 접음(noteBoards.js) */
+.bd-inline .bd-text, .bd-inline .bd-memo{ cursor:pointer; }
+.bd-inline .bd-row:not(.open) .bd-text, .bd-inline .bd-row:not(.open) .bd-memo{
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;
 }
 .bd-inline .bd-row.editing, .bd-inline .bd-empty{ grid-column:1 / -1; }

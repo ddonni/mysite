@@ -147,6 +147,17 @@ export function deleteRecord(id) {
   });
 }
 
+// 카드를 끌어 정한 작품 순서를 통째로 저장(ids = 보여 줄 순서대로).
+export function saveOrder(ids) {
+  return fetch(API_BASE + '/api/rooms/' + roomCode + '/order', {
+    method: 'PUT',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+    body: JSON.stringify({ ids }),
+  }).then((res) => {
+    if (!res.ok) throw writeError(res, 'order save failed');
+  });
+}
+
 // 사진 파일을 서버(S3)에 업로드하고, 나중에 쓸 수 있는 URL을 돌려받음.
 // record 자체를 저장하는 것과는 별개의 요청 — 사진을 안 바꿨으면 이
 // 함수는 아예 호출할 필요가 없음 (modal.js가 그 판단을 함).
