@@ -35,6 +35,20 @@ export function noteLine(it) {
   return '';
 }
 
+// 글 속 주소를 누를 수 있게(2026-12-07 — 크롬 확장 프로그램이 글 끝에 페이지 주소를 붙여 저장함, extension/note.js).
+// 긴 주소는 목록을 다 차지해서 앞부분만 보이고, 저장된 글은 그대로.
+const LINK = /https?:\/\/[^\s<>"']+/g;
+export function linkedHtml(text) {
+  let html = '';
+  let at = 0;
+  for (const m of text.matchAll(LINK)) {
+    const shown = m[0].replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+    html += `${escapeHtml(text.slice(at, m.index))}<a class="bd-link" href="${escapeAttr(m[0])}" target="_blank" rel="noopener noreferrer">${escapeHtml(shown.length > 40 ? `${shown.slice(0, 39)}…` : shown)}</a>`;
+    at = m.index + m[0].length;
+  }
+  return html + escapeHtml(text.slice(at));
+}
+
 // 옷장 문(roomView.js의 boxHtml side 면)에 넣을 네 칸 — 칸마다 종류 이름만 크게(사용자 요청 — 기운 면이라 목록 글씨는
 // 어차피 잘 안 보여서). 내용은 누르면 뜨는 큰 목록에서.
 export function wardrobeDoorHtml(notes) {
@@ -66,7 +80,7 @@ export function createBoardPanel(on) {
         <div class="bd-body">
           ${it.title ? `<p class="bd-text">${escapeHtml(it.title)}</p>` : ''}
           ${/* AI가 핵심만 제목으로 뽑았으면 원래 문장은 그 아래 작게(세부 — 용량·조건 등이 남게) */ ''}
-          ${it.memo && it.memo !== it.title ? `<p class="${it.title ? 'bd-memo' : 'bd-text'}">${escapeHtml(it.memo)}</p>` : ''}
+          ${it.memo && it.memo !== it.title ? `<p class="${it.title ? 'bd-memo' : 'bd-text'}">${linkedHtml(it.memo)}</p>` : ''}
           ${it.photo_url ? `<img class="bd-photo" src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">` : ''}
           ${it.listen_url ? `<button type="button" class="nb-video" data-listen aria-label="영상 보기">${thumb ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="nb-play">▶</span></button>` : ''}
           <div class="bd-foot">
@@ -126,7 +140,7 @@ export function createBoardPanel(on) {
     } else if (e.target.closest('[data-del-yes]')) on.remove(it);
     else if (e.target.closest('[data-del-no]')) paint();
     // 화면에 펼친 목록은 긴 글을 두 줄로 줄여 보여 줌(css/room.css의 .bd-inline) — 글을 누르면 펼치고 접기. 글자를 긁는 중이면 그대로.
-    else if (e.target.closest('.bd-text, .bd-memo') && !String(window.getSelection() || '')) e.target.closest('.bd-row').classList.toggle('open');
+    else if (!e.target.closest('a') && e.target.closest('.bd-text, .bd-memo') && !String(window.getSelection() || '')) e.target.closest('.bd-row').classList.toggle('open');
   });
   el.addEventListener('change', (e) => {
     const sel = e.target.closest('[data-kind]');
