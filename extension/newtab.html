@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>새 탭</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="newtab">
+<a class="room-link" id="roomLink">내 방</a>
+<header>
+  <p class="clock" id="clock"></p>
+  <p class="today" id="today"></p>
+</header>
+<form class="search" id="search" action="https://www.google.com/search" role="search">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+  <input name="q" id="q" required autocomplete="off" aria-label="Google 검색 또는 주소 입력" placeholder="검색하거나 주소 입력">
+  <kbd>Ctrl K</kbd>
+</form>
+<nav class="tiles" id="mySites" aria-label="내 사이트"></nav>
+<nav class="tiles often" id="topSites" aria-label="자주 가는 사이트" hidden></nav>
+<section id="connect" class="connect" hidden>
+  <p>내 기록과 연결하면 TODO와 TO BUY가 여기에 보여요.</p>
+  <button type="button" class="btn main" data-connect>연결</button>
+  <p class="msg" data-connect-msg role="status"></p>
+</section>
+<main id="main" hidden>
+  <div class="lists" id="lists"></div>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+<dialog id="addSite" aria-label="사이트 추가">
+  <form id="addForm">
+    <h2>사이트 추가</h2>
+    <input id="addUrl" autocomplete="off" aria-label="주소" placeholder="주소 (예: naver.com)">
+    <input id="addName" autocomplete="off" aria-label="이름" placeholder="이름 (비워도 돼요)">
+    <p class="msg" id="addMsg" role="status"></p>
+    <div class="dialog-row">
+      <button type="button" class="btn" id="addCancel">취소</button>
+      <button type="submit" class="btn main">추가</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="newtab.js"></script>
+</body>
+</html>

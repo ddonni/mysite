@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>기록에 추가</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="capture">
+<section id="connect" class="connect" hidden>
+  <p>먼저 내 기록과 연결해 주세요. 쓰던 내용은 그대로 있어요.</p>
+  <button type="button" class="btn main" data-connect>연결</button>
+  <p class="msg" data-connect-msg role="status"></p>
+</section>
+<main>
+  <textarea id="text" aria-label="기록 내용" placeholder="한마디 남겨 보세요"></textarea>
+  <p id="source" class="source"><a id="url" target="_blank" rel="noopener"></a><button type="button" id="urlOff" aria-label="주소 빼기" title="주소 빼기">×</button></p>
+  <div id="photo" class="photo" hidden>
+    <label><input type="checkbox" id="photoOn"> 사진도 넣기</label>
+    <img id="preview" alt="">
+  </div>
+  <div class="kinds" id="kinds" role="group" aria-label="저장할 곳"></div>
+  <p class="hint">누르면 그곳에 바로 저장돼요.</p>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+<script type="module" src="capture.js"></script>
+</body>
+</html>
