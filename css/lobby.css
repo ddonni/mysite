@@ -13,7 +13,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;height:100%;background:var(--void);overflow:hidden;}
 body{
-  font-family:'Manrope',-apple-system,'Malgun Gothic',sans-serif;
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   color:var(--paper);
   -webkit-font-smoothing:antialiased;
 }
@@ -52,7 +52,7 @@ body{
   color:var(--ember);
 }
 #header h1{
-  font-family:'Fraunces',Georgia,serif;font-weight:600;font-optical-sizing:auto;
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;font-weight:600;font-optical-sizing:auto;
   font-size:clamp(22px,4.4vw,32px);margin:0;line-height:1.15;
   text-wrap:balance;
 }
@@ -125,7 +125,7 @@ body{
 #card[data-room="anime"] .room-tag{color:var(--rose);}
 #card[data-room="movie"] .room-tag{color:var(--crimson);}
 #card[data-room="music"] .room-tag{color:var(--teal);}
-#card h2{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:19px;margin:4px 0 6px;}
+#card h2{font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;font-weight:600;font-size:19px;margin:4px 0 6px;}
 #card p{margin:0 0 14px;font-size:12.5px;line-height:1.6;color:var(--paper-dim);}
 #card .card-actions{display:flex;gap:8px;}
 #card:not([data-room="music"]) .card-listen{display:none;}
@@ -358,7 +358,7 @@ body{
   position:fixed;z-index:55;
   top:max(22px, env(safe-area-inset-top));right:max(22px, env(safe-area-inset-right));
   width:34px;height:34px;border-radius:50%;
-  font-family:'Fraunces',Georgia,serif;font-size:17px;font-weight:600;line-height:1;
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;font-size:17px;font-weight:600;line-height:1;
   color:var(--paper);background:var(--void-2);border:1px solid var(--void-border);
   cursor:pointer;transition:border-color .2s ease, background .2s ease;
 }
@@ -374,7 +374,7 @@ body{
   background:var(--void-2);border:1px solid var(--void-border);border-radius:16px;
   padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,0.5);
 }
-.help-card h2{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:21px;margin:0 0 8px;}
+.help-card h2{font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;font-weight:600;font-size:21px;margin:0 0 8px;}
 .help-lead{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--paper-dim);}
 .help-card ul{margin:0 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:11px;}
 .help-card li{font-size:12.5px;line-height:1.6;color:var(--paper-dim);padding-left:14px;position:relative;}

@@ -19,7 +19,7 @@
 *{box-sizing:border-box;}
 html,body{margin:0;padding:0;}
 body{
-  font-family:'Manrope', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   background:var(--void);
   color:var(--paper);
   min-height:100vh;
@@ -52,7 +52,7 @@ body{ background:#1c1612; }
    넓은 자간을 줄임. */
 .eyebrow[data-room-label]{ font-size:12px; letter-spacing:0.02em; }
 .top h1{
-  font-family:'Fraunces', Georgia, serif; font-weight:600; font-optical-sizing:auto;
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-weight:600; font-optical-sizing:auto;
   font-size:clamp(26px, 4.4vw, 34px); line-height:1.15; margin:4px 0 2px;
 }
 .top .meta{ font-size:13px; color:var(--paper-dim); font-variant-numeric:tabular-nums; }
@@ -125,7 +125,7 @@ body{ background:#1c1612; }
 }
 .tc-cat{ position:absolute; top:16px; left:16px; font-size:10px; font-weight:700; letter-spacing:0.12em; color:rgb(var(--c)); }
 .tc-title{
-  font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:17px; line-height:1.25; color:var(--paper);
+  font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-weight:600; font-size:17px; line-height:1.25; color:var(--paper);
   display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all;
 }
 .tc-creator{ font-size:11.5px; color:var(--paper-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -185,7 +185,7 @@ body{ background:#1c1612; }
 .detail-close:hover{ color:var(--paper); background:rgba(243,236,224,0.08); }
 .detail-body{ min-width:0; display:flex; flex-direction:column; padding-top:4px; }
 .detail-cat{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--paper-dim); margin-bottom:8px; }
-.detail-title{ font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:24px; line-height:1.25; margin:0 28px 4px 0; word-break:keep-all; }
+.detail-title{ font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-weight:600; font-size:24px; line-height:1.25; margin:0 28px 4px 0; word-break:keep-all; }
 .detail-creator{ font-size:14px; color:var(--paper-dim); margin-bottom:12px; }
 .detail-rating{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--gold); font-variant-numeric:tabular-nums; margin-bottom:14px; }
 .stars-view{ display:inline-flex; gap:2px; }
@@ -224,7 +224,7 @@ body.modal-open{ overflow:hidden; }
   border:1px solid var(--line); border-radius:16px; padding:24px;
   box-shadow:0 30px 60px rgba(0,0,0,0.55);
 }
-.modal h2{ font-family:'Fraunces', Georgia, serif; font-size:21px; font-weight:600; margin:0 0 18px; }
+.modal h2{ font-family:'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-size:21px; font-weight:600; margin:0 0 18px; }
 
 .cat-tabs{ display:flex; gap:6px; margin-bottom:18px; }
 .cat-tabs button{

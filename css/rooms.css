@@ -1,4 +1,4 @@
-/* 기록 둘러보기(rooms.html) — 바탕·글꼴·위 줄은 첫 화면과 같은 css/cards.css(흰 바탕·Orbit·
+/* 기록 둘러보기(rooms.html) — 바탕·글꼴·위 줄은 첫 화면과 같은 css/cards.css(흰 바탕·Pretendard·
    각진 모서리)를 쓰고, 여기선 공개 스위치 칸과 기록 카드만 정함. */
 
 .rooms-meta{ margin:0 0 14px; font-size:13px; color:var(--paper-dim); font-variant-numeric:tabular-nums; }

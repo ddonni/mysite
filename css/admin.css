@@ -1,5 +1,5 @@
 /* 운영자 피드백 페이지(admin.html) — 바탕·글꼴·.top/.add-btn은 첫 화면과 같은 css/cards.css
-   (흰 바탕·Orbit·각진 모서리)를 쓰고, 여기선 의견 카드만 정함. */
+   (흰 바탕·Pretendard·각진 모서리)를 쓰고, 여기선 의견 카드만 정함. */
 
 /* 위 메뉴가 없는 페이지라 메뉴 높이만큼 비울 필요 없음. */
 body.cards .wrap{ max-width:760px; padding-top:40px; }
