@@ -1,9 +1,9 @@
 // "내 방" 보기 — 두 벽에 작품(음악 포함)을 걸고, 작품 수에 맞춰 사진 크기를 정하고, 넘치면 오른쪽 벽을 끌어서 넘김.
-// ?!는 벽이 아니라 책상 위 공책(누르면 날짜 + 내용). 방 전체가 화면 안에, 작품을 누르면 큰 카드.
+// 책상 위 공책은 내 방에만. 방 전체가 화면 안에, 작품을 누르면 큰 카드.
 import { describe, expect, it, vi } from 'vitest';
 import { layoutWalls, renderRoom, roomItems, roomSize } from '../../../js/library/list/roomView.js';
 import { createCardDialog } from '../../../js/library/list/compactViews.js';
-import { createNotebook, noteDate, notesNewestFirst } from '../../../js/library/list/notebook.js';
+import { noteDate, notesNewestFirst } from '../../../js/library/list/notebook.js';
 
 const items = [
   { id: 1, cat: 'book', title: '데미안', photo_url: 'https://example.com/a.jpg' },
@@ -95,30 +95,19 @@ describe('내 방', () => {
     expect(order.map((i) => i.id).sort()).toEqual([1, 2, 3, 4]);
   });
 
-  it('책상 위 공책 — ?!가 있을 때만, 누르면 onNotebook(?!들)', () => {
+  it('책상 위 공책 — 내 방이면(onNotebook을 주면) 기록이 없어도, 남의 방엔 책상만', () => {
     document.body.innerHTML = '<div id="g"></div>';
     const g = document.getElementById('g');
     const onNotebook = vi.fn();
-    renderRoom(g, items, { onNotebook });
+    renderRoom(g, [], { onNotebook });
     g.querySelector('.rv-notebook-btn').click();
-    expect(onNotebook.mock.calls[0][0].map((i) => i.id)).toEqual([5, 6]);
-    renderRoom(g, items.filter((i) => i.cat !== 'note'), { onNotebook });
-    expect(g.querySelector('.rv-notebook')).toBeNull(); // 남의 방(?!가 안 옴) — 공책 없이 책상만
+    expect(onNotebook).toHaveBeenCalledTimes(1);
+    renderRoom(g, items, {});
+    expect(g.querySelector('.rv-notebook')).toBeNull();
     expect(g.querySelector('.rv-desk')).not.toBeNull();
   });
 
-  it('공책 화면 — 최신순으로 날짜와 내용, 유튜브는 누르면 onListen, 바깥·×로 닫힘', () => {
-    document.body.innerHTML = '';
-    const onListen = vi.fn();
-    const nb = createNotebook({ onListen });
-    nb.open(items.filter((i) => i.cat === 'note'));
-    const entries = [...document.querySelectorAll('.notebook .nb-entry')];
-    expect(entries.map((e) => e.querySelector('.nb-date').textContent)).toEqual(['2026.11.25', '2026.11.20']);
-    expect(entries[1].querySelector('.nb-text').textContent).toBe('오이 싫음');
-    entries[0].querySelector('[data-act="listen"]').click();
-    expect(onListen).toHaveBeenCalledWith(expect.objectContaining({ id: 6 }));
-    document.querySelector('.nb-close').click();
-    expect(document.querySelector('.notebook').hidden).toBe(true);
+  it('?! 날짜 표시와 최신순', () => {
     expect(noteDate('2026-01-02')).toBe('2026.01.02');
     expect(notesNewestFirst([{ id: 1, date: '2026-01-01' }, { id: 2, date: '2026-01-01' }]).map((i) => i.id)).toEqual([2, 1]);
   });

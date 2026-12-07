@@ -10,7 +10,7 @@ import { WORK_CATS, isPrivateCat } from './records.js';
 import { renderCards, deal } from './list/cardsView.js';
 import { renderCompact, createCardDialog } from './list/compactViews.js';
 import { renderRoom } from './list/roomView.js';
-import { createNotebook } from './list/notebook.js';
+import { createNotebook } from './notebook/view.js';
 import { NOTE_BOARDS, createBoardDialog, createBoardPanel, noteKind } from './list/noteBoards.js';
 import { attachDragSort } from './list/dragSort.js';
 
@@ -119,8 +119,8 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(() => renderBody());
   });
-  // 내 방 책상 위 공책 → ?! 모음(날짜 + 내용), 유튜브는 작은 플레이어로.
-  const notebook = createNotebook({ onListen });
+  // 내 방 책상 위 공책 — 낙서·글·사진을 아무 데나(나만 봄).
+  const notebook = createNotebook();
   // 옷장 문 게시판을 누르면 뜨는 큰 목록(TODO · TO BUY · WISH · Daily log).
   const boardActions = {
     toggle: (it) => onNoteDone(it, !it.done),
@@ -237,8 +237,7 @@ export function createList({ onEdit, onDelete, onFeature, onListen, onLike, onTa
     if (view === 'room') {
       renderRoom(listEl, arrange(currentItems, seed, knownIds), {
         onOpen: (it, order) => cardDialog.open(it, { front: true, list: order }),
-        // 책상 위 공책 = Daily log로 가는 또 다른 입구(사용자 결정) — 그 종류만.
-        onNotebook: (notes) => notebook.open(notes.filter((n) => noteKind(n) === 'log')),
+        onNotebook: readOnly ? null : notebook.open, // 나만 보는 공책 — 남의 방엔 책상만
         onBoard,
       });
       shownIds = null; // 방에서 나올 땐 카드를 처음부터 나눠줌

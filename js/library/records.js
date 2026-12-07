@@ -137,6 +137,21 @@ function writeError(res, message) {
 // 실패 안내 — 로그인 안내 창을 이미 띄웠으면(code 'login') 또 띄우지 않음.
 export const failAlert = (message) => (err) => { if (!(err && err.code === 'login')) alert(message); };
 
+// 공책(notebook/view.js) — 읽기부터 방 주인만. 던지는 에러에 status(HTTP 코드)를 붙임.
+function notebookCall(path, options = {}) {
+  const headers = Object.assign({}, options.headers, authHeaders());
+  return fetch(API_BASE + '/api/rooms/' + roomCode + '/notebook' + path, { ...options, headers }).then((res) => {
+    if (!res.ok) throw Object.assign(writeError(res, 'notebook failed'), { status: res.status });
+    return res.json();
+  });
+}
+export const fetchNotebook = () => notebookCall(''); // → { count }
+export const fetchNotebookPage = (n) => notebookCall('/' + n); // → { rev, strokes, items, count }
+// json: { rev, strokes, items }를 문자열로 만든 것. → { rev, count }
+export const saveNotebookPage = (n, json, { keepalive = false } = {}) => notebookCall('/' + n, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: json, keepalive,
+});
+
 // 기록 하나를 삭제.
 export function deleteRecord(id) {
   return fetch(API_BASE + '/api/rooms/' + roomCode + '/records/' + id, {

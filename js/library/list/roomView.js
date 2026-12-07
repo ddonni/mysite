@@ -18,8 +18,7 @@ const SIN = Math.sin((TILT * Math.PI) / 180); // 벽 높이가 화면에 보이�
 const ROOT2 = Math.SQRT2;
 const COVER = 7 / 5; // 작품 사진 세로/가로(카드와 같은 5:7)
 
-// 벽에 거는 것 — 작품 넷(음악 포함). ?!는 벽에 걸었다가(사용자 "?!랑 음악도 걍 벽에 넣자") 책상 위 공책으로 옮김
-// (2026-11-27 사용자 "?!는 벽에서 빼고 그 책을 클릭해야 볼 수 있게" — list/notebook.js).
+// 벽에 거는 것 — 작품 넷(음악 포함). ?!는 벽에 안 걸고(사용자 결정) 옷장 문 게시판과 위 줄에서 봄.
 export const ROOM_CATS = ['book', 'anime', 'movie', 'music'];
 export const roomNotes = (list) => list.filter((it) => it.cat === 'note');
 export const roomItems = (list) => list.filter((it) => ROOM_CATS.includes(it.cat));
@@ -308,7 +307,7 @@ function galleryHtml(cls, items, lay, part, { left, width }) {
 }
 
 // containerEl에 방을 그림. list: 기록 전부(방은 칩과 따로). onOpen(it, 벽 순서): 벽의 작품을 누르면(큰 카드).
-// onNotebook(notes): 책상 위 공책을 누르면(?! 모음 — 공책은 ?!가 있을 때만, 남의 방엔 ?!가 안 와서 없음).
+// onNotebook(): 주면(내 방) 책상 위에 공책 — 누르면 부름(notebook/view.js). 남의 방엔 책상만.
 // onBoard(key): 주면(내 방) 옷장 문에 ?! 게시판(TODO · TO BUY · WISH · Daily log — list/noteBoards.js), 칸을 누르면 그 목록.
 export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = {}) {
   const works = roomItems(list);
@@ -351,10 +350,10 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
         ${personHtml(L)}
         ${boxHtml('rv-wardrobe', { x: 0, y: L * WARDROBE.y, w: L * WARDROBE.w, d: L * WARDROBE.d, h: wardrobeH,
             side: onBoard ? wardrobeDoorHtml(notes) : '' })}
-        ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 ?! 공책(사용자 요청) */ ''}
+        ${/* 책상은 화면 기준 남쪽(앞쪽) 모서리 — 바닥의 오른쪽 아래 꼭짓점(L, L)에서 조금 띄워서, 위에 공책(사용자 요청) */ ''}
         ${boxHtml('rv-desk', { x: L * 0.73, y: L * 0.8, w: L * 0.2, d: L * 0.13, h: L * 0.1 })}
-        ${notes.length ? boxHtml('rv-notebook', { x: L * 0.78, y: L * 0.825, w: L * 0.1, d: L * 0.075, h: L * 0.008, z: L * 0.1,
-            top: `<button type="button" class="rv-notebook-btn" aria-label="기록 공책 열기" title="기록 공책">기록</button>` }) : ''}
+        ${onNotebook ? boxHtml('rv-notebook', { x: L * 0.78, y: L * 0.825, w: L * 0.1, d: L * 0.075, h: L * 0.008, z: L * 0.1,
+            top: `<button type="button" class="rv-notebook-btn" aria-label="공책 열기" title="공책">공책</button>` }) : ''}
       </div>
       </div>
     </div>`;
@@ -369,7 +368,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
     containerEl.querySelectorAll('.rv-door-panel').forEach((b) => b.addEventListener('click', () => onBoard(b.dataset.board)));
   }
   const notebookBtn = containerEl.querySelector('.rv-notebook-btn');
-  if (notebookBtn && onNotebook) notebookBtn.addEventListener('click', () => onNotebook(notes));
+  if (notebookBtn) notebookBtn.addEventListener('click', () => onNotebook());
   const surface = containerEl.querySelector('.room-view');
   const gallery = containerEl.querySelector('.rv-gallery-right');
   if (lay.scroll) surface.classList.add('scroll');
