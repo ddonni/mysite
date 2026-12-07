@@ -6,6 +6,18 @@
 import { copyToClipboard } from './dom.js';
 import { SHORTCUT_URL } from './config.js';
 
+// root 안의 [data-copy="code" | "token"] 버튼을 누르면 내 코드·토큰을 복사(설정 방법 페이지 js/shortcut/main.js도 씀).
+export function wireCopyButtons(root, mine) {
+  root.querySelectorAll('[data-copy]').forEach((btn) => {
+    const label = btn.textContent;
+    btn.addEventListener('click', () => {
+      copyToClipboard(mine[btn.dataset.copy])
+        .then(() => { btn.textContent = '복사됨'; setTimeout(() => { btn.textContent = label; }, 1500); })
+        .catch(() => {});
+    });
+  });
+}
+
 export function renderVoiceShortcut(el, mine, shortcutUrl = SHORTCUT_URL) {
   el.innerHTML = `
     <div class="drawer-section-title">아이폰 단축어</div>
@@ -14,16 +26,10 @@ export function renderVoiceShortcut(el, mine, shortcutUrl = SHORTCUT_URL) {
       <button type="button" class="shortcut-copy" data-copy="code">코드 복사</button>
       <button type="button" class="shortcut-copy" data-copy="token">토큰 복사</button>
       ${shortcutUrl ? '<a class="shortcut-get" target="_blank" rel="noopener">단축어 받기</a>' : ''}
+      ${shortcutUrl ? '<a class="shortcut-get shortcut-guide" href="shortcut">설정 방법</a>' : ''}
     </div>
     <p class="shortcut-warn">토큰은 내 기록의 비밀번호예요. 남에게 보여 주지 마세요.</p>`;
   const get = el.querySelector('.shortcut-get');
   if (get) get.href = shortcutUrl;
-  el.querySelectorAll('.shortcut-copy').forEach((btn) => {
-    const label = btn.textContent;
-    btn.addEventListener('click', () => {
-      copyToClipboard(mine[btn.dataset.copy])
-        .then(() => { btn.textContent = '복사됨'; setTimeout(() => { btn.textContent = label; }, 1500); })
-        .catch(() => {});
-    });
-  });
+  wireCopyButtons(el, mine);
 }

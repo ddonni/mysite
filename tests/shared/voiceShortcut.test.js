@@ -31,5 +31,6 @@ describe('renderVoiceShortcut', () => {
     expect(el.querySelector('.shortcut-get')).toBeNull();
     renderVoiceShortcut(el, mine, 'https://www.icloud.com/shortcuts/x');
     expect(el.querySelector('.shortcut-get').href).toBe('https://www.icloud.com/shortcuts/x');
+    expect(el.querySelector('.shortcut-guide').getAttribute('href')).toBe('shortcut');
   });
 });

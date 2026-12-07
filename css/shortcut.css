@@ -1,0 +1,32 @@
+/* 아이폰 단축어 설정 방법(shortcut.html) — 바탕·글꼴·위 줄은 css/cards.css */
+.guide > *{ max-width:640px; }
+.guide{ line-height:1.65; word-break:keep-all; overflow-wrap:anywhere; }
+.guide [hidden]{ display:none; }
+.guide h1{ margin:8px 0 8px; font-size:26px; line-height:1.3; font-weight:800; }
+.guide h2{ margin:0 0 6px; font-size:19px; line-height:1.4; font-weight:800; }
+.guide h3{ margin:18px 0 4px; font-size:15px; font-weight:800; }
+.guide p, .guide ul, .guide dl{ margin:0 0 10px; font-size:15px; }
+.guide ul{ padding-left:20px; }
+.guide ul li{ margin-bottom:4px; }
+.guide .guide-lead{ margin-bottom:24px; color:var(--paper-dim); }
+.guide .guide-note{ margin-bottom:24px; padding:12px 14px; background:var(--chip); }
+.guide .guide-small{ font-size:13px; color:var(--paper-dim); }
+
+.guide-steps{ list-style:none; margin:0 0 40px; padding:0; counter-reset:step; }
+.guide-steps > li{ position:relative; counter-increment:step; padding:22px 0 14px 46px; border-top:1px solid var(--line); }
+.guide-steps > li::before{
+  content:counter(step); position:absolute; left:0; top:21px; width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  background:var(--paper); color:#FFFFFF; font-size:15px; font-weight:800;
+}
+.guide > section{ padding:22px 0 14px; border-top:1px solid var(--line); }
+.guide-code b{ margin-left:6px; font-size:22px; letter-spacing:.08em; -webkit-user-select:all; user-select:all; }
+.guide-row{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+.guide-btn{
+  min-height:44px; padding:0 18px; display:inline-flex; align-items:center; box-sizing:border-box; cursor:pointer; text-decoration:none;
+  font:inherit; font-size:15px; font-weight:700; border:1px solid var(--line-strong); border-radius:0; background:#FFFFFF; color:var(--paper);
+}
+.guide-btn.main{ background:var(--paper); border-color:var(--paper); color:#FFFFFF; }
+.guide .guide-path{ padding:10px 14px; background:var(--chip); font-weight:600; }
+.guide dt{ font-weight:700; }
+.guide dd{ margin:0 0 8px; }
+@media (max-width:640px){ .guide-steps > li{ padding-left:40px; } .guide h1{ font-size:23px; } }
