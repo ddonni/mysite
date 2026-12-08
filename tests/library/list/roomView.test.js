@@ -124,9 +124,10 @@ describe('내 방', () => {
       Object.defineProperty(view, 'clientHeight', { value: window.innerHeight, configurable: true });
       return { surface: g.querySelector('.room-view'), stage: g.querySelector('.rv-stage'), track: g.querySelector('.rv-gallery-right .rv-track'), tile: g.querySelector('.rv-gallery-right .rv-work') };
     };
-    const ptr = (target, type, x, y = 0) => {
+    const ptr = (target, type, x, y = 0, { id = 1, kind = 'mouse' } = {}) => {
       const e = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true });
-      Object.defineProperty(e, 'pointerId', { value: 1 });
+      Object.defineProperty(e, 'pointerId', { value: id });
+      Object.defineProperty(e, 'pointerType', { value: kind });
       target.dispatchEvent(e);
     };
     // 방 바닥 가운데(방 안) — 방 바깥 휠은 페이지 스크롤로 둬서, 휠은 여기서 굴림.
@@ -168,7 +169,39 @@ describe('내 방', () => {
       expect(scaleOf(stage)).toBe(1);
     });
 
-    it('끌어서는 벽이 안 넘어감(휠로만), 확대하면 끌기 = 보는 자리 이동이고 끈 뒤의 클릭은 작품 열기로 안 침', () => {
+    it('폰은 손가락으로 옆으로 밀면 벽이 넘어가고(민 뒤엔 작품이 안 열림), 살짝 누르면 작품 열기', () => {
+      const { surface, stage, track, tile } = mount();
+      const before = stage.style.transform;
+      const touch = { kind: 'touch' };
+      const at = () => -Number(/translateX\((-?[\d.]+)px\)/.exec(track.style.transform)[1]);
+      ptr(tile, 'pointerdown', 300, 300, touch);
+      ptr(surface, 'pointermove', 200, 310, touch);
+      expect(at()).toBeCloseTo(100 * Math.SQRT2, 1);
+      ptr(surface, 'pointermove', 900, 310, touch); // 반대로 끝까지 — 처음보다 앞으로는 안 감
+      expect(at()).toBeCloseTo(0);
+      ptr(surface, 'pointercancel', 900, 310, touch);
+      expect(stage.style.transform).toBe(before);
+      const swiped = new MouseEvent('click', { bubbles: true, cancelable: true });
+      tile.dispatchEvent(swiped);
+      expect(swiped.defaultPrevented).toBe(true);
+      ptr(tile, 'pointerdown', 300, 300, touch);
+      ptr(surface, 'pointermove', 304, 300, touch);
+      ptr(surface, 'pointerup', 304, 300, touch);
+      const tap = new MouseEvent('click', { bubbles: true, cancelable: true });
+      tile.dispatchEvent(tap);
+      expect(tap.defaultPrevented).toBe(false);
+    });
+
+    it('두 손가락이면 벽은 그대로 두고 확대', () => {
+      const { surface, stage, track } = mount();
+      ptr(surface, 'pointerdown', 400, 300, { id: 1, kind: 'touch' });
+      ptr(surface, 'pointerdown', 500, 300, { id: 2, kind: 'touch' });
+      ptr(surface, 'pointermove', 600, 300, { id: 2, kind: 'touch' });
+      expect(scaleOf(stage)).toBeCloseTo(2);
+      expect(track.style.transform).toBe('');
+    });
+
+    it('마우스로 끌어서는 벽이 안 넘어감(PC는 휠로만), 확대하면 끌기 = 보는 자리 이동이고 끈 뒤의 클릭은 작품 열기로 안 침', () => {
       const { surface, stage, track, tile } = mount();
       const before = stage.style.transform;
       ptr(tile, 'pointerdown', 100, 100);

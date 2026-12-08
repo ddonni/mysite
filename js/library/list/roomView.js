@@ -239,7 +239,7 @@ export function attachRoomControls(surface, stage, wall, outline = null) {
     const r = surface.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
-  // 벽 넘기기 — 휠로만(끌어서 넘기기는 2026-11-27 사용자 요청으로 뺌).
+  // 벽 넘기기 — PC는 휠로만(마우스로 끌기는 2026-11-27 사용자 요청으로 뺌), 폰은 휠이 없어서 손가락으로 밀기(2026-12-08).
   let offset = 0;
   const maxOffset = wall ? wall.maxOffset : 0;
   const scrollWall = (v) => {
@@ -262,17 +262,20 @@ export function attachRoomControls(surface, stage, wall, outline = null) {
     scrollWall(offset + ((e.deltaY + e.deltaX) * unit) / s);
   }, { passive: false });
 
-  // 끌기는 확대 중 보는 자리 옮기기만, 두 손가락은 확대(폰).
+  // 끌기는 확대 중 보는 자리 옮기기, 두 손가락은 확대(폰), 원래 크기에서 한 손가락으로 옆으로 밀면 벽 넘기기(터치만).
   const pts = new Map(); // 누르고 있는 손가락·마우스
   let drag = null; // { x, y, tx, ty }
   let pinch = null; // { dist, s }
+  let swipe = null; // { x, offset, lastX, lastT, v } — v = 손가락 속도(px/ms)
   let moved = false;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   surface.addEventListener('pointerdown', (e) => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved = false;
-    if (pts.size === 2) { drag = null; pinch = { dist: dist(), s }; return; }
+    if (pts.size === 2) { drag = null; swipe = null; pinch = { dist: dist(), s }; return; }
     drag = s > 1.001 ? { x: e.clientX, y: e.clientY, tx, ty } : null;
+    swipe = !drag && maxOffset > 0 && e.pointerType === 'touch'
+      ? { x: e.clientX, offset, lastX: e.clientX, lastT: e.timeStamp, v: 0 } : null;
   });
   surface.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return;
@@ -282,6 +285,17 @@ export function attachRoomControls(surface, stage, wall, outline = null) {
       const r = surface.getBoundingClientRect();
       zoomAt(pinch.s * (dist() / pinch.dist), (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
       moved = true;
+      return;
+    }
+    if (swipe) {
+      const dx = e.clientX - swipe.x;
+      if (!moved && Math.abs(dx) < 8) return; // 살짝 흔들린 건 누르기(작품 열기)
+      if (!moved) { moved = true; if (surface.setPointerCapture) surface.setPointerCapture(e.pointerId); }
+      const dt = e.timeStamp - swipe.lastT;
+      if (dt > 0) swipe.v = (e.clientX - swipe.lastX) / dt;
+      swipe.lastX = e.clientX; swipe.lastT = e.timeStamp;
+      wall.track.style.transition = 'none'; // 손가락에 바로 붙게
+      scrollWall(swipe.offset - dx * ROOT2); // 벽이 45도 돌아가 있어서 화면 1px = 벽 √2px
       return;
     }
     if (!drag) return;
@@ -295,6 +309,15 @@ export function attachRoomControls(surface, stage, wall, outline = null) {
     pts.delete(e.pointerId);
     if (pts.size < 2) pinch = null;
     if (!pts.size) drag = null;
+    if (swipe) {
+      wall.track.style.transition = '';
+      // 휙 밀고 떼면 조금 더 감(멈췄다 뗀 건 제외).
+      if (moved && e.type === 'pointerup' && e.timeStamp - swipe.lastT < 60 && Math.abs(swipe.v) > 0.2) {
+        wall.track.style.transition = 'transform .4s ease-out';
+        scrollWall(offset - swipe.v * 200 * ROOT2);
+      }
+      swipe = null;
+    }
   };
   surface.addEventListener('pointerup', end);
   surface.addEventListener('pointercancel', end);
