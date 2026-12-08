@@ -183,7 +183,7 @@ function showSettings(el, mine) {
 }
 
 // 손님(로그인 전)이 남의 기록 없이도 볼 수 있는 페이지 — 첫 화면(로그인 안내)·기록 둘러보기·단축어 설정 방법.
-const GUEST_PAGES = ['./', 'rooms', 'shortcut'];
+const GUEST_PAGES = ['./', 'rooms', 'shortcut', 'chrome'];
 
 // currentPage: 지금 페이지 자신의 주소(예: 'rooms') — "코드로 기록 보기"나 "내 기록으로"를
 // 누르면 같은 페이지를 그 방으로 다시 여는 데 씀.

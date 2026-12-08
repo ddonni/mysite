@@ -27,6 +27,8 @@
 - `shortcut.html` — 아이폰 단축어(말하면 기록에 저장) 설정 방법. ☰ 서랍의 아이폰 단축어 칸 "설정 방법"에서 옴.
 - `extension/` — 크롬 확장 프로그램(새 탭 + 웹서핑하다가 기록에 추가). 크롬 `chrome://extensions` → 개발자 모드 →
   "압축해제된 확장 프로그램을 로드합니다"로 이 폴더를 고르면 됨.
+- `chrome.html` — 그 확장 프로그램을 사이트에서 받아 설치하는 방법. 받는 파일은 `downloads/my-record-extension.zip`이고,
+  `extension/`을 고치면 `manifest.json`의 `version`을 올리고 `npm run pack-extension`으로 다시 묶어야 함(안 하면 테스트가 실패).
 - `tier.html` — 티어리스트. 기록 하나에 보드 하나(SS~F + 미배치), 칩은 카테고리 거르기만. 직접
   옮기지 않은 작품은 별점으로 자동 배치.
 
