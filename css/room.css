@@ -18,7 +18,9 @@
 .rv-wall-left{ background:#EDEDEB; transform:rotateZ(-90deg) rotateX(-90deg); }
 
 /* 오른쪽 벽의 작품 사진 — 카드 보기처럼 격자 */
-.rv-gallery{ position:absolute; overflow:hidden; }
+/* 벽에서 방 안쪽으로 1px 띄움 — 벽과 똑같은 평면이면 아이폰 사파리가 앞뒤를 못 정해 사진이 벽 뒤로 숨을 수 있음
+   (2026-12-08 사용자 "폰에서 내 방 볼 때 사진이 안 떠" — 크롬은 원래도 정상) */
+.rv-gallery{ position:absolute; overflow:hidden; transform:translateZ(1px); }
 /* 작품이 벽보다 많으면 옆으로 이어 감 — 휠·끌기로 스크롤(roomView.js의 attachWallScroll) */
 /* 방 안 조작(roomView.js의 attachRoomControls) — 휠 = 벽 넘기기, Ctrl+휠·두 손가락 = 확대, 확대 중 끌기 = 이동.
    손가락 동작은 전부 직접 처리(페이지가 가져가지 않게). rv-stage = 확대·이동하는 층 */
@@ -121,7 +123,7 @@ body.cards .card-dialog .cover.note-paper{ padding:18px 16px; }
 .rv-door-panel{
   min-width:0; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center;
   padding:4%; border:none; border-radius:0; cursor:pointer;
-  font:inherit; font-size:15px; line-height:1.15; color:var(--paper); background:rgba(255,255,255,0.55);
+  font:inherit; font-size:var(--door-font, 15px); line-height:1.15; color:var(--paper); background:rgba(255,255,255,0.55);
 }
 .rv-door-panel:hover, .rv-door-panel:focus-visible{ background:rgba(255,255,255,0.9); outline:none; }
 .rv-door-title{ font-weight:600; letter-spacing:0.04em; text-align:center; word-break:keep-all; }

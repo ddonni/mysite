@@ -42,6 +42,9 @@ export function roomSize(W, availH) {
 // 옷장 자리(바닥 L 기준, 왼쪽 벽에 붙음). 높이는 벽을 넘지 않게.
 const WARDROBE = { y: 0.58, w: 0.15, d: 0.28 };
 const wardrobeHeight = (L, H) => Math.min(H * 0.85, L * 0.36);
+// 옷장 문 글자 크기 — 문 한 칸(문 폭의 절반)에 "TODO"가 다 들어가게 방 크기를 따라 줄임, 최대 15px
+// (2026-12-08 사용자 "폰에서 TODO TO BUY 글자가 잘림" — 15px 고정이라 폰의 34px 칸을 넘었음).
+export const doorFont = (L) => Math.min(15, ((L * WARDROBE.d) / 2) * 0.27);
 // 왼쪽 벽에서 옷장에 안 가리는 폭(안쪽 구석부터) — 대각선 위에서 보면 옷장이 제 두께만큼 안쪽 벽까지 더 가림.
 export const clearLeftWidth = (L) => (WARDROBE.y - WARDROBE.w) * L;
 
@@ -335,7 +338,7 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
   containerEl.innerHTML = `
     <div class="room-view" style="height:${viewH}px">
       <div class="rv-stage">
-      <div class="rv-room" style="width:${L}px;height:${L}px;left:${(W - L) / 2}px;top:${cy - L / 2}px">
+      <div class="rv-room" style="--door-font:${doorFont(L).toFixed(1)}px;width:${L}px;height:${L}px;left:${(W - L) / 2}px;top:${cy - L / 2}px">
         <div class="rv-floor"></div>
         <div class="rv-wall rv-wall-left" style="width:${L}px;height:${H}px;top:${L - H}px">
           ${lay.left.count ? galleryHtml('rv-gallery-left', leftItems, lay, lay.left, { left: L - pad - lay.left.inset - lay.left.w, width: lay.left.w }) : ''}
