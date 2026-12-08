@@ -140,11 +140,22 @@ function personHtml(L) {
   ].join('');
 }
 
+// 벽 둘을 3D 없이 평면 기울이기(matrix)로 — 원근이 없어서 rotateX·rotateZ로 세운 것과 똑같은 모양이 나옴.
+// 3D로 세우면 아이폰 사파리가 벽 안의 사진을 안 그렸음(2026-12-08 사용자 — 누르면 열리는데 안 보임. 벽에서 1px
+// 띄우기는 효과 없었음). 왼쪽 위(0,0) 기준, .rv-stage 안 좌표. 왼쪽 벽은 앞 꼭짓점 → 안쪽 구석, 오른쪽 벽은 안쪽 구석 → 앞.
+export function wallMatrix(side, W, L, H, cy) {
+  const k = Math.SQRT1_2;
+  const m = side === 'left'
+    ? [k, -COS * k, 0, SIN, W / 2 - L * k, cy - H * SIN]
+    : [k, COS * k, 0, SIN, W / 2, cy - L * COS * k - H * SIN];
+  return `matrix(${m.map((v) => +v.toFixed(5)).join(', ')})`;
+}
+
 // 벽에 걸 그림 — 사진(음악은 앨범 표지), ?! 영상이면 유튜브 썸네일, 없으면 null(제목·글을 대신 씀).
 function tileImg(it) {
-  if (it.photo_url) return `<img src="${escapeAttr(photoSrc(it.photo_url))}" alt="" loading="lazy" crossorigin="anonymous">`;
+  if (it.photo_url) return `<img src="${escapeAttr(photoSrc(it.photo_url))}" alt="" crossorigin="anonymous">`;
   const thumb = it.cat === 'note' ? youtubeThumb(it.listen_url) : null;
-  return thumb ? `<img src="${escapeAttr(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : null;
+  return thumb ? `<img src="${escapeAttr(thumb)}" alt="" referrerpolicy="no-referrer">` : null;
 }
 
 // cell: 격자 안 자리(왼쪽 벽 — 옷장 쪽은 위 줄만 써서 자리를 정해 줌). 없으면 차례대로.
@@ -338,14 +349,15 @@ export function renderRoom(containerEl, list, { onOpen, onNotebook, onBoard } = 
   containerEl.innerHTML = `
     <div class="room-view" style="height:${viewH}px">
       <div class="rv-stage">
+      ${/* 벽은 3D 방(.rv-room) 밖의 평면 — 가구는 늘 벽보다 앞이라 방을 그 위에 겹침 */ ''}
+      <div class="rv-wall rv-wall-left" style="width:${L}px;height:${H}px;transform:${wallMatrix('left', W, L, H, cy)}">
+        ${lay.left.count ? galleryHtml('rv-gallery-left', leftItems, lay, lay.left, { left: L - pad - lay.left.inset - lay.left.w, width: lay.left.w }) : ''}
+      </div>
+      <div class="rv-wall rv-wall-back" style="width:${L}px;height:${H}px;transform:${wallMatrix('back', W, L, H, cy)}">
+        ${lay.right.count ? galleryHtml(`rv-gallery-right${lay.scroll ? ' scroll' : ''}`, rightItems, lay, lay.right, { left: (L - rightViewW) / 2, width: rightViewW }) : ''}
+      </div>
       <div class="rv-room" style="--door-font:${doorFont(L).toFixed(1)}px;width:${L}px;height:${L}px;left:${(W - L) / 2}px;top:${cy - L / 2}px">
         <div class="rv-floor"></div>
-        <div class="rv-wall rv-wall-left" style="width:${L}px;height:${H}px;top:${L - H}px">
-          ${lay.left.count ? galleryHtml('rv-gallery-left', leftItems, lay, lay.left, { left: L - pad - lay.left.inset - lay.left.w, width: lay.left.w }) : ''}
-        </div>
-        <div class="rv-wall rv-wall-back" style="width:${L}px;height:${H}px;top:${-H}px">
-          ${lay.right.count ? galleryHtml(`rv-gallery-right${lay.scroll ? ' scroll' : ''}`, rightItems, lay, lay.right, { left: (L - rightViewW) / 2, width: rightViewW }) : ''}
-        </div>
         ${/* 침대는 낮아서 안쪽 구석에(작품 벽을 안 가림), 옷장은 키가 커서 왼쪽 벽 앞쪽에. 크기는 바닥(L) 기준 —
              벽 높이는 화면 모양 따라 바뀌어도 가구는 그대로 */ ''}
         ${boxHtml('rv-bed', { x: 0, y: L * 0.06, w: L * 0.42, d: L * 0.28, h: L * 0.045 })}

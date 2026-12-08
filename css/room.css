@@ -3,24 +3,23 @@
 .grid[data-view="room"]{ display:block; }
 .room-view{ position:relative; width:100%; overflow:hidden; background:#E9E8E4; }
 /* 방 뒤 배경은 단색(위 .room-view) — 작품 사진 격자는 사용자가 "너무 어지럽다"고 해서 뺌. 흰 방과 구분되게 옅은 회색 */
-.rv-room{ position:absolute; transform-style:preserve-3d; transform:rotateX(60deg) rotateZ(45deg); }
+/* 앞의 translateZ는 안쪽 절반이 평면 벽(.rv-wall) 뒤로 파고들지 않게 — 원근이 없어서 보이는 자리는 그대로 */
+.rv-room{ position:absolute; transform-style:preserve-3d; transform:translateZ(3000px) rotateX(60deg) rotateZ(45deg); }
 .rv-floor{ position:absolute; inset:0; background:#F3F3F1; }
 /* 마우스는 작품 사진만 받음 — 3D로 비스듬한 면(침대·옷장 윗면 등)이 보이는 자리와 다른 곳에서 클릭·휠을 가로채는
    일이 있어서(크롬 3D 히트 테스트), 바닥·벽·가구는 통과시킴 */
-.rv-room, .rv-room *{ pointer-events:none; }
-.rv-room .rv-gallery, .rv-room .rv-gallery *{ pointer-events:auto; }
+.rv-room, .rv-room *, .rv-wall{ pointer-events:none; }
+.rv-gallery, .rv-gallery *{ pointer-events:auto; }
 /* 왼쪽 벽 격자는 옷장 뒤 빈 자리까지 걸쳐 있어서 사진만 받음(옷장 문 클릭을 안 가로채게) */
-.rv-room .rv-gallery-left, .rv-room .rv-gallery-left .rv-track{ pointer-events:none; }
+.rv-gallery-left, .rv-gallery-left .rv-track{ pointer-events:none; }
 
-/* 벽 — 바닥 변에 아래쪽 모서리를 대고 세움(안쪽을 보게). 오른쪽(바닥 위 변) = 작품, 왼쪽(바닥 왼쪽 변) = 빈 벽 */
-.rv-wall{ position:absolute; left:0; transform-style:preserve-3d; transform-origin:0 100%; }
-.rv-wall-back{ background:#FCFCFB; transform:rotateX(-90deg); }
-.rv-wall-left{ background:#EDEDEB; transform:rotateZ(-90deg) rotateX(-90deg); }
+/* 벽 — 3D가 아니라 평면을 기울인 것(roomView.js의 wallMatrix — 아이폰 사파리가 3D 벽 안의 사진을 안 그려서). 오른쪽(바닥 위 변) = 작품, 왼쪽(바닥 왼쪽 변) = 빈 벽 */
+.rv-wall{ position:absolute; left:0; top:0; transform-origin:0 0; }
+.rv-wall-back{ background:#FCFCFB; }
+.rv-wall-left{ background:#EDEDEB; }
 
 /* 오른쪽 벽의 작품 사진 — 카드 보기처럼 격자 */
-/* 벽에서 방 안쪽으로 1px 띄움 — 벽과 똑같은 평면이면 아이폰 사파리가 앞뒤를 못 정해 사진이 벽 뒤로 숨을 수 있음
-   (2026-12-08 사용자 "폰에서 내 방 볼 때 사진이 안 떠" — 크롬은 원래도 정상) */
-.rv-gallery{ position:absolute; overflow:hidden; transform:translateZ(1px); }
+.rv-gallery{ position:absolute; overflow:hidden; }
 /* 작품이 벽보다 많으면 옆으로 이어 감 — 휠·끌기로 스크롤(roomView.js의 attachWallScroll) */
 /* 방 안 조작(roomView.js의 attachRoomControls) — 휠 = 벽 넘기기, Ctrl+휠·두 손가락 = 확대, 확대 중 끌기 = 이동.
    손가락 동작은 전부 직접 처리(페이지가 가져가지 않게). rv-stage = 확대·이동하는 층 */
