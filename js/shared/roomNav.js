@@ -128,8 +128,9 @@ function renderRoomBox(el, { mine, viewingCode, readOnly, currentPage }) {
     return;
   }
   el.innerHTML = `
-    <span class="room-tag mine">내 기록 코드 <b>${mine.code}</b></span>
+    <span class="room-tag mine">내 기록 코드 <b></b></span>
     <button class="room-copy" type="button">코드 복사</button>`;
+  el.querySelector('.room-tag b').textContent = mine.code; // 저장소에서 읽은 값도 HTML로 넣지 않음
   const copyBtn = el.querySelector('.room-copy');
   copyBtn.addEventListener('click', () => {
     copyToClipboard(mine.code)

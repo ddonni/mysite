@@ -1,34 +1,27 @@
 // "이 브라우저(기기)가 자기 방으로 여기는 방"을 관리하는 모듈.
 // 로그인이 없는 대신, 처음 방문하면 서버에 방을 하나 만들어서 그
 // code(공개, URL에 씀)와 token(비밀, 쓰기 요청에만 씀)을 이 기기의
-// localStorage에 저장해두고 계속 재사용함. 다른 기기로 옮기고 싶으면
-// ?code=...&token=... 링크로 한 번 열면 됨(claimFromUrl).
+// localStorage에 저장해두고 계속 재사용함. 다른 기기에서는
+// 구글 로그인으로 같은 방을 되찾음(googleAuth.js). 주소의 값으로 내 방을 바꾸는 길은 두지 않음 — 남이
+// 만든 링크를 누르기만 해도 내 방이 바뀌기 때문(2026-12-08에 ?code=&token= 링크를 없앰).
 import { API_BASE } from './config.js';
 
 const KEY = 'untitled-canvas.my-room';
 
+// 방 코드는 서버가 영문 대문자·숫자로만 만듦(백엔드 crud._CODE_ALPHABET). 다른 글자가 든 값은 우리가 저장한 게
+// 아니므로 없는 것으로 봄.
+const CODE = /^[A-Z0-9]{1,12}$/;
+
 function readStored() {
-  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+  try {
+    const room = JSON.parse(localStorage.getItem(KEY) || 'null');
+    return room && CODE.test(room.code) ? room : null;
+  } catch (e) { return null; }
 }
 
 function writeStored(room) {
   try { localStorage.setItem(KEY, JSON.stringify(room)); } catch (e) {}
 }
-
-// ?code=X&token=Y로 열리면 그 방을 "내 방"으로 저장하고 주소창에서
-// 지움 — 다른 기기로 방을 옮기거나, 서버 마이그레이션으로 발급된
-// 기존 데이터의 방을 처음 한 번 넘겨받을 때 쓰는 통로.
-(function claimFromUrl() {
-  const params = new URLSearchParams(location.search);
-  const code = params.get('code');
-  const token = params.get('token');
-  if (!code || !token) return;
-  writeStored({ code: code.toUpperCase(), token });
-  params.delete('code');
-  params.delete('token');
-  const rest = params.toString();
-  history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-})();
 
 // 지금 이 브라우저가 갖고 있는 방을 읽기만 함(없으면 null). googleAuth.js가 "구글 계정으로 복구"
 // 요청을 보낼 때 "지금 브라우저의 방"을 함께 실어 보내는 데 씀.

@@ -36,9 +36,10 @@ export function initRoomChrome(ctx) {
       el.querySelector('.viewing-code').textContent = viewingCode;
     } else {
       el.innerHTML = `
-        <span class="room-tag">내 방 코드 <b>${mine.code}</b></span>
+        <span class="room-tag">내 방 코드 <b></b></span>
         <button class="room-copy" type="button">링크 복사</button>
       ` + visitForm;
+      el.querySelector('.room-tag b').textContent = mine.code; // 저장소에서 읽은 값도 HTML로 넣지 않음
       // 복사됐는지 알 수 있게 버튼 글자를 잠깐 "복사됨"으로 바꿈.
       const copyBtn = el.querySelector('.room-copy');
       copyBtn.addEventListener('click', () => {

@@ -1,8 +1,6 @@
 // room.js는 이 브라우저가 "내 방"으로 여기는 코드/토큰을 localStorage에
-// 관리하는 모듈. claimFromUrl()이 모듈을 처음 불러오는 시점에 주소창의
-// ?code=&token=을 읽어버리는 부수효과가 있어서, 그 부분을 시나리오별로
-// 테스트하려면 매번 vi.resetModules()로 모듈을 새로 불러와야 함(안
-// 그러면 ES 모듈 캐시 때문에 첫 시나리오의 URL만 계속 반영됨).
+// 관리하는 모듈. 주소창 값이 모듈을 불러오는 시점에 영향을 주지 않는지도 보려고
+// 시나리오마다 vi.resetModules()로 새로 불러옴.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 async function freshRoomModule() {
@@ -16,25 +14,23 @@ beforeEach(() => {
   global.fetch = vi.fn();
 });
 
-describe('claimFromUrl (모듈 로드 시점 부수효과)', () => {
-  it('?code=&token=이 있으면 방으로 저장하고 주소창에서 지움(나머지 쿼리는 남김)', async () => {
-    window.history.pushState({}, '', '/index.html?code=abc123&token=secret-tok&keep=1');
+describe('주소와 저장소의 방 정보', () => {
+  it('주소의 ?code=&token=으로는 내 방이 바뀌지 않음 — 남이 만든 링크로 방을 바꿔치기할 수 없게', async () => {
+    localStorage.setItem('untitled-canvas.my-room', JSON.stringify({ code: 'MINE01', token: 'tok' }));
+    window.history.pushState({}, '', '/index.html?code=other1&token=other-tok');
 
     const { getStoredRoom } = await freshRoomModule();
 
-    expect(getStoredRoom()).toEqual({ code: 'ABC123', token: 'secret-tok' });
-    expect(location.search).not.toContain('code=');
-    expect(location.search).not.toContain('token=');
-    expect(location.search).toContain('keep=1');
+    expect(getStoredRoom()).toEqual({ code: 'MINE01', token: 'tok' });
   });
 
-  it('code/token이 없으면 아무 일도 안 일어남', async () => {
-    window.history.pushState({}, '', '/index.html?room=XYZ999');
+  it('저장된 방 코드에 영문·숫자가 아닌 글자가 있으면 없는 것으로 봄', async () => {
+    localStorage.setItem('untitled-canvas.my-room', JSON.stringify({ code: '<I>X</I>', token: 'tok' }));
 
-    const { getStoredRoom } = await freshRoomModule();
+    const { getStoredRoom, getMyRoom, GUEST } = await freshRoomModule();
 
     expect(getStoredRoom()).toBeNull();
-    expect(location.search).toBe('?room=XYZ999'); // 손 안 댐
+    expect(await getMyRoom()).toBe(GUEST);
   });
 });
 

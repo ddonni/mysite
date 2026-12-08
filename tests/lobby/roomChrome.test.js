@@ -75,3 +75,13 @@ describe('개발자의 방 구경하기 링크', () => {
     expect(document.getElementById('devRoomLink').hidden).toBe(true);
   });
 });
+
+describe('내 방 코드 표시', () => {
+  it('코드에 HTML이 들어 있어도 태그가 아니라 글자로만 보임', () => {
+    document.body.innerHTML += '<div class="room-info"></div>';
+    initRoomChrome(ctx('<I>X</I>', '<I>X</I>'));
+    const b = document.querySelector('.room-info .room-tag b');
+    expect(b.textContent).toBe('<I>X</I>');
+    expect(b.children.length).toBe(0);
+  });
+});
